@@ -6,6 +6,9 @@
     <Project Path="src/DownloadManager.Networking/DownloadManager.Networking.csproj" />
     <Project Path="src/DownloadManager.Storage/DownloadManager.Storage.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Fetchly.LicenseIssuer/Fetchly.LicenseIssuer.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DownloadManager.Tests/DownloadManager.Tests.csproj" />
   </Folder>
