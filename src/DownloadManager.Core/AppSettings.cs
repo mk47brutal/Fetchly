@@ -10,9 +10,9 @@ public sealed class AppSettings
     public int MaxRetries { get; set; } = 5;
     public double RetryBaseDelaySeconds { get; set; } = 2;
     /// <summary>"System", "Light" or "Dark".</summary>
-    public string Theme { get; set; } = "System";
-    /// <summary>"Terracotta", "Sage", "Forest", "Ink" or "Mono".</summary>
-    public string Accent { get; set; } = "Terracotta";
+    public string Theme { get; set; } = "Dark";
+    /// <summary>"Purple", "Sage", "Forest", "Ink" or "Mono".</summary>
+    public string Accent { get; set; } = "Purple";
     /// <summary>Folder for new downloads; null or empty = the Windows Downloads folder.</summary>
     public string? DownloadFolder { get; set; }
     public bool MinimizeToTray { get; set; } = true;
@@ -29,8 +29,13 @@ public sealed class AppSettings
         SpeedLimitKBps = Math.Clamp(SpeedLimitKBps, 0, 10_000_000),
         MaxRetries = Math.Clamp(MaxRetries, 0, 20),
         RetryBaseDelaySeconds = double.IsFinite(RetryBaseDelaySeconds) ? Math.Clamp(RetryBaseDelaySeconds, 0, 300) : 2,
-        Theme = Theme is "Light" or "Dark" ? Theme : Theme == "Modern" ? "Dark" : "System", // "Modern" was an earlier theme
-        Accent = Accent is "Terracotta" or "Sage" or "Forest" or "Ink" or "Mono" ? Accent : "Terracotta",
+        Theme = Theme is "Light" or "Dark" ? Theme : Theme == "Modern" ? "Dark" : "System",
+        Accent = Accent switch
+        {
+            "Purple" or "Sage" or "Forest" or "Ink" or "Mono" => Accent,
+            "Terracotta" => "Purple",
+            _ => "Purple",
+        },
         DownloadFolder = !string.IsNullOrWhiteSpace(DownloadFolder) && Path.IsPathFullyQualified(DownloadFolder)
             ? DownloadFolder.Trim() : null,
         MinimizeToTray = MinimizeToTray,
