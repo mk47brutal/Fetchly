@@ -8,7 +8,8 @@ namespace DownloadManager.Core;
 [SupportedOSPlatform("windows")]
 public sealed class LicenseService
 {
-    public const int TrialDays = 14;
+    public const int TrialDays = 49;
+    private static readonly (int Day, int Bonus)[] StreakRewards = { (3, 1), (7, 2), (14, 3), (21, 5), (30, 7), (45, 10) };
     private const string Product = "Fetchly";
     private const string LicensePrefix = "FCL1";
 
@@ -45,14 +46,20 @@ GwIDAQAB
         if (licensed is not null) return licensed;
 
         var trial = ReadOrCreateTrial(now);
+        trial = UpdateStreak(trial, now);
+        var ends = trial.FirstSeenAt.AddDays(TrialDays + trial.BonusDays);
         if (trial.LastSeenAt > now.AddMinutes(5))
             return LicenseState.Locked("The system clock moved backwards. Set the correct Windows date/time or enter a license key.");
 
-        var ends = trial.FirstSeenAt.AddDays(TrialDays);
         if (now <= ends)
         {
-            WriteTrial(trial with { LastSeenAt = now });
-            return LicenseState.Trial(ends);
+            var state = LicenseState.Trial(ends) with
+            {
+                TrialStreak = trial.CurrentStreak,
+                TrialBonusDays = trial.BonusDays,
+                NextTrialRewardDays = StreakRewards.FirstOrDefault(r => r.Day > trial.CurrentStreak).Bonus
+            };
+            return state;
         }
 
         return LicenseState.Locked($"Your {TrialDays}-day trial has expired. Enter a Fetchly license key to continue downloading.");
@@ -186,9 +193,41 @@ GwIDAQAB
         }
         catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or JsonException) { }
 
-        var fresh = new TrialRecord(Guid.NewGuid(), now, now);
+        var fresh = new TrialRecord(Guid.NewGuid(), now, now, 1, now.ToLocalTime().Date, 0, 0);
         WriteTrial(fresh);
         return fresh;
+    }
+
+    private TrialRecord UpdateStreak(TrialRecord record, DateTimeOffset now)
+    {
+        var today = now.ToLocalTime().Date;
+        if (record.LastStreakDate == today)
+            return record;
+
+        var yesterday = today.AddDays(-1);
+        var streak = record.LastStreakDate == yesterday ? record.CurrentStreak + 1 : 1;
+        var bonus = record.BonusDays;
+        var lastReward = record.LastRewardMilestone;
+
+        foreach (var reward in StreakRewards)
+        {
+            if (streak >= reward.Day && lastReward < reward.Day)
+            {
+                bonus += reward.Bonus;
+                lastReward = reward.Day;
+            }
+        }
+
+        var updated = record with
+        {
+            LastSeenAt = now,
+            CurrentStreak = streak,
+            LastStreakDate = today,
+            BonusDays = bonus,
+            LastRewardMilestone = lastReward
+        };
+        WriteTrial(updated);
+        return updated;
     }
 
     private void WriteTrial(TrialRecord record)
@@ -207,5 +246,12 @@ GwIDAQAB
     private static byte[] Base64UrlDecode(string text) =>
         Convert.FromBase64String(text.Replace('-', '+').Replace('_', '/') + new string('=', (4 - text.Length % 4) % 4));
 
-    private sealed record TrialRecord(Guid InstallId, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt);
+    private sealed record TrialRecord(
+        Guid InstallId,
+        DateTimeOffset FirstSeenAt,
+        DateTimeOffset LastSeenAt,
+        int CurrentStreak = 0,
+        DateTime? LastStreakDate = null,
+        int BonusDays = 0,
+        int LastRewardMilestone = 0);
 }
