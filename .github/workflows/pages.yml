@@ -38,3 +38,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Force a fresh Pages deployment after the previous artifact lookup failure.
