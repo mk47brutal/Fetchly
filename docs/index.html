@@ -144,6 +144,32 @@ section h2{letter-spacing:-.045em}
 @media(max-width:850px){.grid{gap:12px}}
 @media(max-width:600px){.feature{min-height:175px;padding:22px}.feature p{font-size:13px;line-height:1.68}}
 
+
+/* refurbished feature system */
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+.feature{
+  position:relative;min-height:224px;padding:22px 22px 18px;border:1px solid #3d2a4d;border-radius:15px;
+  background:linear-gradient(150deg,#1c1325 0%,#15101c 55%,#100a16 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 18px 50px rgba(0,0,0,.22);
+  overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease,background .28s ease
+}
+.feature:before{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(181,126,255,.09),transparent 32%,transparent 72%,rgba(91,43,143,.07));pointer-events:none}
+.feature:after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;background:linear-gradient(90deg,transparent,#a16ed0,transparent);opacity:.38}
+.feature:hover{transform:translateY(-7px);border-color:#765090;background:linear-gradient(150deg,#251631,#181020 60%,#120b19);box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 27px 65px rgba(0,0,0,.38),0 0 36px rgba(126,67,191,.10)}
+.feature-main{grid-column:span 1;background:radial-gradient(330px 190px at 0% 0%,rgba(132,67,202,.20),transparent 65%),linear-gradient(150deg,#241430,#160e1f 65%,#110a17)}
+.feature-glow{position:absolute;width:180px;height:180px;right:-75px;top:-85px;border-radius:50%;background:rgba(155,92,235,.15);filter:blur(28px);pointer-events:none}
+.feature-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.icon{width:42px;height:42px;border:1px solid #73508e;border-radius:11px;background:linear-gradient(145deg,#2a173c,#191022);color:#d6b6ff;display:grid;place-items:center;font-size:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.24)}
+.feature-index{font:800 10px/1 "Segoe UI",sans-serif;letter-spacing:.12em;color:#79678a}
+.feature-copy{position:relative;z-index:1;margin:25px 0 18px}
+.feature h3{margin:0 0 8px;color:#fff;font-size:17px;line-height:1.25;letter-spacing:-.025em}
+.feature p{margin:0;color:#afa4b7;font-size:13px;line-height:1.7;max-width:34em}
+.feature-foot{position:relative;z-index:1;padding-top:12px;border-top:1px solid rgba(119,86,141,.24);display:flex;align-items:center;justify-content:space-between;color:#806d90;font-size:9px;font-weight:900;letter-spacing:.13em}
+.feature-foot i{width:24px;height:24px;border:1px solid #493455;border-radius:7px;display:grid;place-items:center;color:#b48be0;font-style:normal;font-size:12px;background:#191020}
+.feature:hover .feature-foot i{border-color:#765090;color:#d1b1f5}
+@media(max-width:850px){.feature-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.feature-grid{grid-template-columns:1fr;gap:12px}.feature{min-height:205px}}
+
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Fetchly","applicationCategory":"DownloadManager","operatingSystem":"Windows","description":"Free Windows download manager with multi-connection downloads, pause and resume, queues, scheduling, retries and browser integration.","url":"https://mk47brutal.github.io/Fetchly/","downloadUrl":"https://github.com/mk47brutal/Fetchly/releases/latest"}
@@ -186,13 +212,13 @@ section h2{letter-spacing:-.045em}
 </section>
 
 <section id="features" class="wrap reveal"><div class="section-label">The useful stuff</div><h2>Made for downloads that matter.</h2><p>Fetchly puts the controls you actually need in one quiet desktop workflow.</p>
-<div class="grid">
-<article class="feature"><div class="icon">↯</div><h3>Multi-connection transfers</h3><p>Use multiple connections when the server supports it. Speed still depends on the server, network and connection limits.</p></article>
-<article class="feature"><div class="icon">↻</div><h3>Pause & resume</h3><p>Stop a transfer and continue later without throwing away completed progress.</p></article>
-<article class="feature"><div class="icon">⌁</div><h3>Browser integration</h3><p>Send supported downloads from Edge, Chrome and Brave to the desktop app.</p></article>
-<article class="feature"><div class="icon">≡</div><h3>Queues & scheduling</h3><p>Line up large batches and choose when queued downloads are allowed to start.</p></article>
-<article class="feature"><div class="icon">↗</div><h3>Automatic retries</h3><p>Recover from temporary connection failures without manually restarting a transfer.</p></article>
-<article class="feature"><div class="icon">▣</div><h3>Local-first workflow</h3><p>Download management stays on your Windows machine. No account is needed for normal use.</p></article>
+<div class="feature-grid">
+<article class="feature feature-main"><div class="feature-glow"></div><div class="feature-top"><div class="icon">↯</div><span class="feature-index">01</span></div><div class="feature-copy"><h3>Multi-connection transfers</h3><p>Split supported downloads across multiple connections to make better use of available bandwidth.</p></div><div class="feature-foot"><span>TRANSFER ENGINE</span><i>↗</i></div></article>
+<article class="feature"><div class="feature-top"><div class="icon">↻</div><span class="feature-index">02</span></div><div class="feature-copy"><h3>Pause & resume</h3><p>Stop a transfer and pick it back up later without losing completed progress.</p></div><div class="feature-foot"><span>CONTROL</span><i>↗</i></div></article>
+<article class="feature"><div class="feature-top"><div class="icon">⌁</div><span class="feature-index">03</span></div><div class="feature-copy"><h3>Browser integration</h3><p>Send supported downloads from Edge, Chrome and Brave straight to Fetchly.</p></div><div class="feature-foot"><span>BROWSER</span><i>↗</i></div></article>
+<article class="feature"><div class="feature-top"><div class="icon">≡</div><span class="feature-index">04</span></div><div class="feature-copy"><h3>Queues & scheduling</h3><p>Organize large batches and decide when queued transfers are allowed to start.</p></div><div class="feature-foot"><span>ORGANIZE</span><i>↗</i></div></article>
+<article class="feature"><div class="feature-top"><div class="icon">↗</div><span class="feature-index">05</span></div><div class="feature-copy"><h3>Automatic retries</h3><p>Recover from temporary connection failures without manually restarting a transfer.</p></div><div class="feature-foot"><span>RELIABILITY</span><i>↗</i></div></article>
+<article class="feature"><div class="feature-top"><div class="icon">▣</div><span class="feature-index">06</span></div><div class="feature-copy"><h3>Local-first workflow</h3><p>Keep download management on your Windows machine with no account required for normal use.</p></div><div class="feature-foot"><span>LOCAL</span><i>↗</i></div></article>
 </div></section>
 
 <section id="playground" class="wrap reveal"><div class="section-label">Interactive preview</div><h2>See the workflow before you install it.</h2><p>Click around. This preview is deliberately interactive so the site feels like Fetchly, not a static poster.</p>
