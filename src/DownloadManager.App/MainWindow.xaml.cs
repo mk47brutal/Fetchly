@@ -171,6 +171,14 @@ public partial class MainWindow : Window
 
     private async void Add_Click(object sender, RoutedEventArgs e) => await AddUrlsAsync(UrlBox.Text);
 
+    private void License_Click(object sender, RoutedEventArgs e) => OpenLicenseWindow();
+
+    internal void OpenLicenseWindow()
+    {
+        var dialog = new LicenseWindow { Owner = IsVisible ? this : null };
+        dialog.ShowDialog();
+    }
+
     private async void Window_Drop(object sender, DragEventArgs e)
     {
         if (e.Data.GetDataPresent(DataFormats.UnicodeText))
@@ -205,6 +213,11 @@ public partial class MainWindow : Window
                     await AddPlaylistAsync(url, mediaFormat!, errors);
                 else
                     await Manager.AddAsync(url, mediaFormat: VideoSites.IsVideoPage(url) ? mediaFormat : null);
+            }
+            catch (LicenseRequiredException)
+            {
+                OpenLicenseWindow();
+                break;
             }
             catch (Exception ex) { errors.Add($"{url}\n   {ex.Message}"); }
         }
@@ -251,6 +264,11 @@ public partial class MainWindow : Window
         foreach (var id in ids)
         {
             try { await Manager.AddAsync(VideoSites.CanonicalUrl(id), mediaFormat: mediaFormat); }
+            catch (LicenseRequiredException)
+            {
+                OpenLicenseWindow();
+                break;
+            }
             catch (Exception ex) { errors.Add($"{id}\n   {ex.Message}"); }
         }
     }
