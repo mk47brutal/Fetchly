@@ -51,7 +51,6 @@ GwIDAQAB
 
         trial = UpdateStreak(trial, now);
         var ends = trial.FirstSeenAt.AddDays(TrialDays + trial.BonusDays);
-            return LicenseState.Locked("The system clock moved backwards. Set the correct Windows date/time or enter a license key.");
 
         if (now <= ends)
         {
