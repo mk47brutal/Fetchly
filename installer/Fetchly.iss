@@ -34,12 +34,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
+Name: "browserintegration"; Description: "Set up the Fetchly browser extension"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceDir}\Fetchly.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Fetchly.NativeHost.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\scripts\register-native-host.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\scripts\setup-browser-extension.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Fetchly"; Filename: "{app}\Fetchly.exe"
@@ -50,7 +52,10 @@ Name: "{autodesktop}\Fetchly"; Filename: "{app}\Fetchly.exe"; Tasks: desktopicon
 [Run]
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"""; \
-  Flags: runhidden; StatusMsg: "Connecting Fetchly to Chrome, Edge and Brave..."
+  Flags: runhidden; StatusMsg: "Connecting Fetchly to Chrome, Edge and Brave..." 
+Filename: "powershell.exe"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup-browser-extension.ps1"" -ExtensionPath ""{app}\extension"""; \
+  Flags: postinstall; Tasks: browserintegration; StatusMsg: "Opening browser extension setup..."
 Filename: "{app}\Fetchly.exe"; Description: "Launch Fetchly"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
