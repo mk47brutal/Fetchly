@@ -599,6 +599,54 @@ public partial class MainWindow : Window
 
     // ---------------- queues, scheduler, options ----------------
 
+    private void ExtensionSetup_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var extensionPath = Path.Combine(AppContext.BaseDirectory, "extension");
+            if (!Directory.Exists(extensionPath))
+            {
+                Info("The Fetchly browser extension folder was not found. Reinstall Fetchly or run the latest installer.");
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{extensionPath}\"") { UseShellExecute = false });
+
+            var browser = DetectBrowser();
+            var extensionUrl = browser switch
+            {
+                "edge" => "edge://extensions/",
+                "chrome" => "chrome://extensions/",
+                "brave" => "brave://extensions/",
+                _ => "edge://extensions/"
+            };
+
+            Process.Start(new ProcessStartInfo(extensionUrl) { UseShellExecute = true });
+
+            var tutorial = new ExtensionSetupWindow(browser, extensionPath) { Owner = this };
+            tutorial.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            Info("Could not start extension setup: " + ex.Message);
+        }
+    }
+
+    private static string DetectBrowser()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice");
+            var progId = key?.GetValue("ProgId")?.ToString()?.ToLowerInvariant() ?? "";
+            if (progId.Contains("edge")) return "edge";
+            if (progId.Contains("chrome")) return "chrome";
+            if (progId.Contains("brave")) return "brave";
+        }
+        catch { }
+        return "edge";
+    }
+
     private void Options_Click(object sender, RoutedEventArgs e) => new OptionsWindow { Owner = this }.ShowDialog();
 
     private void Scheduler_Click(object sender, RoutedEventArgs e) => new SchedulerWindow { Owner = this }.ShowDialog();
