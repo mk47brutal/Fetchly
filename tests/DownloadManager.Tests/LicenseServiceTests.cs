@@ -1,9 +1,11 @@
+using System.Runtime.Versioning;
 using System.Text;
 using System.Security.Cryptography;
 using DownloadManager.Core;
 
 namespace DownloadManager.Tests;
 
+[SupportedOSPlatform("windows")]
 public class LicenseServiceTests
 {
     [Fact]
