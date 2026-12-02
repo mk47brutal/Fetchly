@@ -199,28 +199,37 @@ public sealed class DownloadManagerService : IAsyncDisposable
             return;
         }
 
-        // Reserve through the same path as PumpAsync so a manual Resume can never
-        // create a second transfer or exceed the queue's MaxConcurrent setting.
+        // Reserve and check the queue limit atomically. PumpAsync uses the same
+        // _running reservation model, so manual Resume cannot race it and exceed
+        // MaxConcurrent.
+        RunningDownload? run = null;
         lock (_gate)
         {
+            if (_running.ContainsKey(item.Id)) return;
+
             var active = _items.Values.Count(i =>
                 string.Equals(i.QueueName, queue.Name, StringComparison.OrdinalIgnoreCase) &&
                 _running.ContainsKey(i.Id));
 
-            if (active >= queue.MaxConcurrent)
+            if (active < queue.MaxConcurrent)
             {
-                if (item.Status != DownloadStatus.Queued)
-                {
-                    item.Status = DownloadStatus.Queued;
-                    item.ErrorMessage = null;
-                    _ = SafeSaveAsync(item);
-                    Raise(item);
-                }
-                return;
+                run = new RunningDownload();
+                _running[item.Id] = run;
             }
         }
 
-        if (!TryReserve(item, out var run)) return;
+        if (run is null)
+        {
+            if (item.Status != DownloadStatus.Queued)
+            {
+                item.Status = DownloadStatus.Queued;
+                item.ErrorMessage = null;
+                await SafeSaveAsync(item).ConfigureAwait(false);
+                Raise(item);
+            }
+            return;
+        }
+
         await LaunchAsync(item, run, ct).ConfigureAwait(false);
     }
 
