@@ -133,6 +133,8 @@ public partial class MainWindow : Window
         }
         Title = active.Count > 0 ? $"Fetchly - {DownloadRow.FormatBytes((long)speed)}/s" : "Fetchly";
 
+        UpdateTrialCard();
+
         var visible = _view?.Cast<object>().Count() ?? 0;
         ViewCount.Text = visible == 1 ? "1 item" : $"{visible} items";
         EmptyState.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -140,6 +142,43 @@ public partial class MainWindow : Window
         EmptyHint.Text = _rows.Count == 0
             ? "Paste a link above, or drop one onto this window."
             : "Try another view, file type or search.";
+    }
+
+    private void UpdateTrialCard()
+    {
+        if (ActualWidth < 980)
+        {
+            TrialCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        TrialCard.Visibility = Visibility.Visible;
+        var state = App.License.Current;
+
+        if (state.IsTrial && state.TrialEndsAt is not null)
+        {
+            var days = Math.Max(0, (state.TrialEndsAt.Value - DateTimeOffset.UtcNow).Days);
+            TrialDaysText.Text = $"{days} days left";
+            StreakText.Text = $"🔥 {state.TrialStreak} day{(state.TrialStreak == 1 ? "" : "s")} streak";
+            RewardText.Text = $"+{state.TrialBonusDays} bonus";
+            TrialHintText.Text = state.NextTrialRewardDays > 0
+                ? $"Next reward +{state.NextTrialRewardDays} days"
+                : "All streak rewards earned";
+        }
+        else if (state.IsLicensed)
+        {
+            TrialDaysText.Text = "Licensed";
+            StreakText.Text = "✓ Full access";
+            RewardText.Text = "";
+            TrialHintText.Text = "Click to manage license";
+        }
+        else
+        {
+            TrialDaysText.Text = "Expired";
+            StreakText.Text = "Trial ended";
+            RewardText.Text = "";
+            TrialHintText.Text = "Click to enter a license";
+        }
     }
 
     private static string Count(int n) => n > 0 ? n.ToString() : "";
