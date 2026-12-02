@@ -10,8 +10,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
       - name: Restore
@@ -25,7 +25,7 @@ jobs:
       - name: Publish Native Host
         run: dotnet publish src/DownloadManager.NativeHost/DownloadManager.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Fetchly
       - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Fetchly-win-x64
           path: artifacts/Fetchly
