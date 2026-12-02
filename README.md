@@ -1,8 +1,10 @@
 <p align="center"><img src="assets/logo.png" width="96" alt="Fetchly logo" /></p>
 
-# Fetchly — Fast Download Manager for Windows
+# Fetchly — Free Download Manager for Windows
 
-**Fetchly is a fast Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, automatic retries, and browser integration for Edge, Chrome and Brave.**
+> **Fetchra** is the product website and search-facing brand for the Fetchly project.
+
+**Fetchly is a free Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, automatic retries, and browser integration for Edge, Chrome and Brave.**
 
 Built for people who want more control than a browser's built-in downloader: Fetchly keeps downloads organized, can use multiple connections when the server supports them, and keeps your download history and settings on your PC.
 
@@ -21,6 +23,24 @@ Built for people who want more control than a browser's built-in downloader: Fet
 - 🔒 **Local-first** — download history, settings, logs and browser communication stay local to your Windows PC.
 
 > **How much faster is it?** Multi-connection downloading can be faster than a single browser connection on servers that throttle individual connections, but the actual speed depends on the server, network and file. Fetchly does not promise a fixed speed multiplier.
+
+
+## Why Fetchly is worth trying
+
+Fetchly is built for the same problem space as other modern open-source download managers: make large downloads easier to control than a browser's built-in downloader. The project differentiates itself with a Windows-native desktop workflow, a local-first browser bridge, persistent queues and scheduling, automatic retries, and a deliberately transparent development roadmap.
+
+### Search terms this project covers
+
+- free download manager for Windows
+- Windows download manager
+- download accelerator
+- multi-connection downloader
+- pause and resume download manager
+- Chrome and Edge download manager
+- free IDM alternative
+- open-source download manager
+
+Fetchly does not promise a fixed "X times faster" result. Multi-connection speed depends on the server, network and file being downloaded.
 
 ## Install
 1. Run `Fetchly-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
@@ -59,6 +79,12 @@ The Edge extension package is built with `scripts\\package-edge-extension.ps1` a
     dotnet test Fetchly.slnx
 
 JS tests for the extension: `node --test src/DownloadManager.Extension/test/*.test.mjs` (Node 20+).
+
+## GitHub discovery
+
+If you are comparing download-manager projects on GitHub, Fetchly is intended to be easy to find and evaluate from the repository itself. Relevant project categories include `download-manager`, `download-accelerator`, `windows-download-manager`, `browser-extension`, `chrome-extension`, `edge-extension`, `pause-resume`, `download-scheduler`, and `idm-alternative`.
+
+The website contains dedicated pages for the **free download manager** and **IDM alternative** search intents, while this repository remains the source of truth for implementation details, tests, releases and development progress.
 
 ## Layout
 - `src/DownloadManager.Core`        models, manager, queues, scheduler, URL and file-name safety, IPC
