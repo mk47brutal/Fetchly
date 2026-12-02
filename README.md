@@ -1,12 +1,12 @@
 <p align="center"><img src="assets/logo.png" width="96" alt="Fetchly logo" /></p>
 
-# Velto — Free Download Manager for Windows
+# Vexrin — Free Download Manager for Windows
 
-> **Velto is the new product name for the Fetchly project.** The repository name remains `Fetchly` so existing links, releases and GitHub history continue to work.
+> **Vexrin is the new product name for the Fetchly project.** The repository name remains `Fetchly` so existing links, releases and GitHub history continue to work.
 
-> **Velto** is the product website and search-facing brand for the Fetchly project.
+> **Vexrin** is the product website and search-facing brand for the Fetchly project.
 
-[![Build](https://github.com/mk47brutal/Fetchly/actions/workflows/build.yml/badge.svg)](https://github.com/mk47brutal/Fetchly/actions/workflows/build.yml) [![Pages](https://github.com/mk47brutal/Fetchly/actions/workflows/pages.yml/badge.svg)](https://github.com/mk47brutal/Fetchly/actions/workflows/pages.yml)
+[![Build](https://github.com/mk47brutal/Vexrin/actions/workflows/build.yml/badge.svg)](https://github.com/mk47brutal/Vexrin/actions/workflows/build.yml) [![Pages](https://github.com/mk47brutal/Vexrin/actions/workflows/pages.yml/badge.svg)](https://github.com/mk47brutal/Vexrin/actions/workflows/pages.yml)
 
 **Fetchly is a free Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, automatic retries, and browser integration for Edge, Chrome and Brave.**
 
