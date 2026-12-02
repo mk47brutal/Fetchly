@@ -275,7 +275,22 @@ section h2{letter-spacing:-.045em}
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
 const views={downloads:$("#downloadsView"),queues:$("#queuesView"),schedule:$("#scheduleView"),browser:$("#browserView")};
-$$(".sideitem").forEach(item=>item.addEventListener("click",()=>{const v=item.dataset.view;$$(".sideitem").forEach(x=>x.classList.remove("active"));item.classList.add("active");Object.values(views).forEach(x=>x.style.display="none");views[v].style.display="block";$("#demoTitle").textContent=v==="downloads"?"Downloads":v[0].toUpperCase()+v.slice(1);}));
+function switchView(v){
+  if(!views[v]) return;
+  $(".sideitem").forEach(x=>x.classList.toggle("active",x.dataset.view===v));
+  Object.entries(views).forEach(([key,el])=>{el.style.display=key===v?"block":"none";});
+  const labels={downloads:"Downloads",queues:"Queues",schedule:"Scheduler",browser:"Browser"};
+  $("#demoTitle").textContent=labels[v]||"Downloads";
+}
+$(".sideitem").forEach(item=>{
+  item.setAttribute("role","button");
+  item.setAttribute("tabindex","0");
+  item.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();switchView(item.dataset.view);});
+  item.addEventListener("keydown",e=>{
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();switchView(item.dataset.view);}
+  });
+});
+switchView("downloads");
 let progress=68,paused=false;
 const tick=()=>{if(!paused){progress=Math.min(100,progress+.18);$("#progress").style.width=progress+"%";const gb=(progress*2/100).toFixed(2);$("#progressText").textContent=gb+" GB / 2.00 GB";const rate=(16+Math.sin(Date.now()/700)*3.5).toFixed(1);$("#speed").textContent=rate+" MB/s · "+(Math.max(1,Math.round((100-progress)*1.7)))+"s";$("#liveRate").textContent=rate+" MB/s";if(progress>=100){paused=true;toast("Demo transfer completed");}}};setInterval(tick,700);
 $("#pauseDemo").onclick=()=>{paused=!paused;$("#pauseDemo").textContent=paused?"Resume transfer":"Pause transfer";toast(paused?"Transfer paused":"Transfer resumed")};
