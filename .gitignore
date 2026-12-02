@@ -17,3 +17,7 @@ build/
 *.zip
 
 *.zip
+# Never commit Fetchly signing material
+fetchly-license-private.pem
+*.p12
+*.pfx

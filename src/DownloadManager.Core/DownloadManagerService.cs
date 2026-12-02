@@ -24,6 +24,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
     private readonly IDownloadEngine _engine;
     private readonly DownloadManagerOptions _options;
     private readonly ILogger _log;
+    private readonly LicenseService? _license;
     private readonly ConcurrentDictionary<Guid, DownloadItem> _items = new();
     private readonly ConcurrentDictionary<Guid, RunningDownload> _running = new();
     private readonly ConcurrentDictionary<string, QueueInfo> _queues = new(StringComparer.OrdinalIgnoreCase);
@@ -37,12 +38,14 @@ public sealed class DownloadManagerService : IAsyncDisposable
         IDownloadRepository repo,
         IDownloadEngine engine,
         DownloadManagerOptions options,
-        ILogger<DownloadManagerService>? logger = null)
+        ILogger<DownloadManagerService>? logger = null,
+        LicenseService? license = null)
     {
         _repo = repo;
         _engine = engine;
         _options = options;
         _log = (ILogger?)logger ?? NullLogger.Instance;
+        _license = license;
     }
 
     public IReadOnlyList<DownloadItem> Items => _items.Values.OrderBy(i => i.CreatedAt).ToList();
@@ -111,6 +114,8 @@ public sealed class DownloadManagerService : IAsyncDisposable
         string? referrer = null,
         string? mediaFormat = null)
     {
+        _license?.EnsureCanDownload();
+
         if (!UrlValidator.TryParse(url, out var uri, out var error))
             throw new ArgumentException(error, nameof(url));
 

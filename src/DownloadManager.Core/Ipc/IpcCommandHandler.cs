@@ -9,6 +9,7 @@ public sealed class IpcCommandHandler
 {
     private readonly DownloadManagerService _manager;
     private readonly DownloadManagerOptions _options;
+    private readonly LicenseService? _license;
     private readonly Func<string, Task>? _openFolder;
     private readonly string _appVersion;
     private readonly ILogger _log;
@@ -18,12 +19,14 @@ public sealed class IpcCommandHandler
         DownloadManagerOptions options,
         Func<string, Task>? openFolder = null,
         string appVersion = "1.2.0",
+        LicenseService? license = null,
         ILogger? logger = null)
     {
         _manager = manager;
         _options = options;
         _openFolder = openFolder;
         _appVersion = appVersion;
+        _license = license;
         _log = logger ?? NullLogger.Instance;
     }
 
@@ -35,6 +38,10 @@ public sealed class IpcCommandHandler
         try
         {
             return (await DispatchAsync(request, ct).ConfigureAwait(false)).ToBytes();
+        }
+        catch (LicenseRequiredException ex)
+        {
+            return IpcResponse.Fail(request.Id, "license_required", ex.Message).ToBytes();
         }
         catch (KeyNotFoundException)
         {
@@ -70,6 +77,8 @@ public sealed class IpcCommandHandler
                     completed = items.Count(i => i.Status == DownloadStatus.Completed),
                     total = items.Count,
                     bytesPerSecond = (long)items.Where(i => i.Status == DownloadStatus.Downloading).Sum(i => i.BytesPerSecond),
+                    license = _license?.Current.Message ?? "Licensed",
+                    canDownload = _license?.Current.CanDownload ?? true,
                 });
             }
 
