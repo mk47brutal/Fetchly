@@ -39,6 +39,43 @@ footer{border-top:1px solid #211827;padding:35px 0 48px;color:#71677a;font-size:
 @media(max-width:850px){.navlinks{display:none}.hero{padding-top:65px}.hero-grid,.interactive{grid-template-columns:1fr}.demo{transform:none}.grid,.steps{grid-template-columns:1fr 1fr}.demo-main{grid-template-columns:1fr}.sidebar{display:none}}
 @media(max-width:600px){.wrap{padding:0 18px}.hero h1{font-size:48px}.grid,.steps{grid-template-columns:1fr}.scheduler{grid-template-columns:repeat(4,1fr)}.scheduler .day:nth-child(n+5){display:none}.content{padding:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none}.intro-squares{display:none}.demo,.feature,.btn{transition:none}}
+
+/* visual polish pass */
+:root{
+  --bg:#08050d;--panel:#15101d;--panel2:#1b1325;
+  --line:#3a2a49;--line2:#5a3c70;
+  --text:#fbf9fd;--muted:#b8aebe;--purple:#b27cff;--purple2:#7d42d8;
+  --green:#7de8b7;--shadow:0 30px 90px rgba(0,0,0,.55)
+}
+body{background:radial-gradient(900px 520px at 50% -170px,rgba(105,48,174,.42),transparent 67%),linear-gradient(180deg,#08050d 0,#100a17 45%,#08050d 100%)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 35%,transparent 0,rgba(5,3,8,.22) 70%);z-index:-1}
+.nav{border-bottom-color:#2a1e34}
+.brand{color:#fff}.mark{border-color:#65477d;background:linear-gradient(145deg,#2a143d,#130a1c);box-shadow:0 0 34px rgba(164,108,255,.28)}
+.navlinks{color:#b7acbe}.navlinks a:hover{color:#fff}.nav-cta{border-color:#69477f;background:#1c1226;color:#fff}
+.eyebrow{border-color:#65477d;background:#1b1027;color:#d0b5ff;box-shadow:0 0 28px rgba(155,91,232,.12)}
+.hero h1{color:#fff;text-shadow:0 8px 35px rgba(0,0,0,.28)}.hero h1 span{color:#c29aff}.hero p{color:#c0b5c7}
+.note{color:#9c90a4}
+.btn{border-color:#574064;background:#191020;color:#f4eef8;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.primary{background:#fff;color:#100914;border-color:#fff;box-shadow:0 8px 30px rgba(255,255,255,.08)}
+.secondary{background:#1b1224;color:#f0e8f4}.secondary:hover{border-color:#9060b4;background:#251630}
+.demo{border-color:#5a3d70;background:#0d0813;box-shadow:0 35px 90px rgba(0,0,0,.58),0 0 90px rgba(112,57,196,.18)}
+.titlebar{border-bottom-color:#3a2a47;color:#9b8da5}.traffic i{background:#5a465f}
+.sidebar{border-right-color:#38283f;background:#100a15}.sidebrand{color:#d9cde0}.sideitem{color:#9f92a7}.sideitem.active{color:#fff;background:linear-gradient(90deg,#2b183b,#21142d);border:1px solid #56386a}.sideitem:hover{background:#1c1226;color:#fff}
+.contenthead h3{color:#fff}.add{border-color:#68487e;background:#1c1127;color:#d4b9ff}.add:hover{background:#281735;border-color:#8c60ad}
+.downloadrow{border-color:#3a2a47;background:linear-gradient(145deg,#19111f,#140d19)}.downloadrow:hover{border-color:#8055a0;box-shadow:0 8px 24px rgba(0,0,0,.25)}.filetop b{color:#f6f1f8}.filetop span{color:#aaa0b0}.barbg{background:#34253e}.barfg{background:linear-gradient(90deg,#7b43d6,#c095ff);box-shadow:0 0 12px rgba(173,116,255,.35)}.meta{color:#968a9f}
+.live{border-color:#493254;background:#181020;color:#a99caf}.live strong{color:#c9a4ff}
+section h2{color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.2)}section>p{color:#b5aaba}.section-label{color:#b080ff}
+.feature,.step,.panel{border-color:#3a2a49;background:linear-gradient(145deg,rgba(27,18,36,.98),rgba(17,11,23,.98));box-shadow:0 14px 40px rgba(0,0,0,.16)}
+.feature:hover{border-color:#76518f;background:linear-gradient(145deg,#241631,#17101f);box-shadow:0 20px 55px rgba(0,0,0,.3),0 0 30px rgba(122,65,177,.08)}
+.icon{border-color:#604376;background:#21132c;color:#d0aaff;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}.feature h3,.step h3{color:#fff}.feature p,.step p{color:#a99eaf}
+.interactive .panel h3{color:#fff}.tabs{border-bottom:1px solid #30233b;padding-bottom:13px}.tab{border-color:#493452;background:#1a1024;color:#a99caf}.tab.active{background:#302044;color:#d6baff;border-color:#76519a;box-shadow:0 0 18px rgba(139,83,194,.12)}.mini{border-color:#3a2a47;background:#1a111f;color:#f4eef8}.mini span{color:#a99eaf}
+.day{border-color:#3b2b48;color:#9f92a5;background:#140d1b}.day b{color:#e3d9e8}.day.active{border-color:#8256a2;background:#241631;box-shadow:0 0 18px rgba(132,82,175,.12)}
+.num{color:#c097ff}
+.faq{border-top-color:#3a2a49}details{border-bottom-color:#3a2a49}summary{color:#f6f1f8}details p{color:#aaa0b0}
+.cta{border-color:#604172;background:radial-gradient(circle at 50% 0,rgba(112,54,164,.65) 0,transparent 58%),linear-gradient(145deg,#1a1024,#120b18);box-shadow:0 24px 70px rgba(0,0,0,.32)}.cta p{color:#b8acbf}
+footer{border-top-color:#2b2035;color:#8f8297}footer a:hover{color:#c4a2e5}
+.toast{background:#21152b;border-color:#73508d;color:#fff}.modal{background:rgba(4,2,7,.78)}.modal-card{background:#17101f;border-color:#67477d}.modal-card h3{color:#fff}.modal-card p{color:#aaa0b0}.modal-card input{border-color:#493451;background:#0e0914;color:#fff}.modal-card input::placeholder{color:#786d80}.modal-card input:focus{border-color:#9566ba;box-shadow:0 0 0 3px rgba(149,102,186,.12)}
+@media(max-width:600px){.hero p{font-size:16px}.contenthead{gap:10px}.filetop{font-size:10px}.meta{font-size:8px}}
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Fetchly","applicationCategory":"DownloadManager","operatingSystem":"Windows","description":"Free Windows download manager with multi-connection downloads, pause and resume, queues, scheduling, retries and browser integration.","url":"https://mk47brutal.github.io/Fetchly/","downloadUrl":"https://github.com/mk47brutal/Fetchly/releases/latest"}
