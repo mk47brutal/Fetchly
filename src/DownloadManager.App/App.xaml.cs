@@ -83,7 +83,10 @@ public partial class App : Application
             _ipc = new IpcPipeServer(handler);
             _ipc.Start();
 
-            Theme.Apply(Settings.Current.Theme, Settings.Current.Accent);
+            // Keep the persisted settings model backward-compatible, while making the new default visual style dark purple.
+            var startupTheme = Settings.Current.Theme == "Light" ? "Light" : "Dark";
+            var startupAccent = Settings.Current.Accent == "Terracotta" ? "Purple" : Settings.Current.Accent;
+            Theme.Apply(startupTheme, startupAccent);
             StartupRegistration.Set(Settings.Current.StartWithWindows);
             SessionEnding += (_, _) => IsExiting = true;
 
