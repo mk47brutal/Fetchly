@@ -10,8 +10,10 @@ Built with .NET 10 and WPF. Everything stays on your PC: no accounts, no telemet
 ## Install
 1. Run `Fetchly-Setup-<version>.exe`. It installs for your user only and does not need administrator rights.
    (Prefer no installer? Unzip `Fetchly-<version>-portable.zip` anywhere and run `Fetchly.exe`.)
-2. Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info > Run anyway**.
-3. Optional, for browser downloads: open `chrome://extensions` (or `edge://extensions`, `brave://extensions`), turn on
+2. The installer registers Fetchly's native messaging host for Chrome, Edge and Brave. If you leave **Set up the Fetchly browser extension** enabled, it opens your detected browser's extension page and the installed extension folder so you can load the extension once.
+   Normal consumer browsers do not allow a desktop installer to silently install or pin an unpacked extension; after loading it, pin Fetchly from the browser's Extensions menu.
+3. Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info > Run anyway**.
+4. Optional, for browser downloads: open `chrome://extensions` (or `edge://extensions`, `brave://extensions`), turn on
    **Developer mode**, click **Load unpacked** and pick the `extension` folder inside the install folder
    (Start menu: *Fetchly browser extension folder*).
 
