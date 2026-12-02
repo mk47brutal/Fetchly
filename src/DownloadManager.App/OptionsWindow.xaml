@@ -69,7 +69,7 @@
                     </ComboBox>
                     <TextBlock Grid.Row="1" Text="Accent color" VerticalAlignment="Center" Margin="0,5" />
                     <ComboBox x:Name="AccentBox" Grid.Row="1" Grid.Column="1" Margin="0,5" SelectedIndex="0">
-                        <ComboBoxItem Content="Terracotta" />
+                        <ComboBoxItem Content="Purple" />
                         <ComboBoxItem Content="Sage" />
                         <ComboBoxItem Content="Forest" />
                         <ComboBoxItem Content="Ink" />
