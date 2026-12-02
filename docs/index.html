@@ -36,8 +36,9 @@ footer{border-top:1px solid #211827;padding:35px 0 48px;color:#71677a;font-size:
 .toast{position:fixed;right:22px;bottom:22px;z-index:30;background:#1a1222;border:1px solid #5b3e6d;border-radius:9px;padding:12px 15px;box-shadow:var(--shadow);transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s;font-size:12px}.toast.show{transform:none;opacity:1}
 .modal{position:fixed;inset:0;background:rgba(5,3,8,.72);backdrop-filter:blur(8px);display:none;place-items:center;z-index:25;padding:20px}.modal.open{display:grid}.modal-card{width:min(480px,100%);background:#130d19;border:1px solid #4a3458;border-radius:12px;padding:25px;box-shadow:var(--shadow)}.modal-card h3{margin:0 0 7px}.modal-card p{color:#8f8497;font-size:13px}.modal-card input{width:100%;border:1px solid #3b2b47;background:#0e0914;color:#fff;border-radius:8px;padding:12px;outline:none}.modal-card input:focus{border-color:#77509a}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .intro-squares{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;animation:intro 2.2s ease-out forwards}.sq{position:absolute;width:8px;height:8px;background:#a877ff;box-shadow:0 0 18px #8b54ee;border-radius:2px}.sq:nth-child(1){left:20%;top:23%;animation:orbit1 1.7s ease-out forwards}.sq:nth-child(2){left:80%;top:23%;animation:orbit2 1.8s .08s ease-out forwards}.sq:nth-child(3){left:80%;top:77%;animation:orbit3 1.9s .16s ease-out forwards}.sq:nth-child(4){left:20%;top:77%;animation:orbit4 2s .24s ease-out forwards}@keyframes orbit1{to{transform:translate(35vw,25vh) scale(0);opacity:0}}@keyframes orbit2{to{transform:translate(-35vw,25vh) scale(0);opacity:0}}@keyframes orbit3{to{transform:translate(-35vw,-25vh) scale(0);opacity:0}}@keyframes orbit4{to{transform:translate(35vw,-25vh) scale(0);opacity:0}}@keyframes intro{0%{opacity:1}75%{opacity:1}100%{opacity:0}}
-@media(max-width:850px){.navlinks{display:none}.hero{padding-top:65px}.hero-grid,.interactive{grid-template-columns:1fr}.demo{transform:none}.grid,.steps{grid-template-columns:1fr 1fr}.demo-main{grid-template-columns:1fr}.sidebar{display:none}}
+@media(max-width:850px){.navlinks{display:none}.navlinks.open{display:flex;position:absolute;left:18px;right:18px;top:67px;z-index:20;flex-direction:column;align-items:stretch;gap:4px;padding:10px;border:1px solid #493254;border-radius:12px;background:#130d19;box-shadow:0 20px 50px rgba(0,0,0,.45)}.navlinks.open a{padding:10px 12px}.mobile-nav-toggle{display:grid;place-items:center}.hero{padding-top:65px}.hero-grid,.interactive{grid-template-columns:1fr}.demo{transform:none}.grid,.steps{grid-template-columns:1fr 1fr}.demo-main{grid-template-columns:1fr}.sidebar{display:none}}
 @media(max-width:600px){.wrap{padding:0 18px}.hero h1{font-size:48px}.grid,.steps{grid-template-columns:1fr}.scheduler{grid-template-columns:repeat(4,1fr)}.scheduler .day:nth-child(n+5){display:none}.content{padding:13px}}
+.mobile-nav-toggle{display:none;border:1px solid #493254;background:#17101f;color:#fff;border-radius:8px;width:38px;height:34px;cursor:pointer}.nav{position:relative}@media(max-width:850px){.mobile-nav-toggle{display:grid;place-items:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none}.intro-squares{display:none}.demo,.feature,.btn{transition:none}}
 
 /* visual polish pass */
@@ -179,7 +180,7 @@ section h2{letter-spacing:-.045em}
 <div class="intro-squares" aria-hidden="true"><i class="sq"></i><i class="sq"></i><i class="sq"></i><i class="sq"></i></div>
 <header class="wrap nav">
 <a class="brand" href="#"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 5h12M6 11h8M6 17h12" stroke="#b78aff" stroke-width="2.2" stroke-linecap="round"/><path d="M15 8l4 4-4 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Fetchly</a>
-<nav class="navlinks"><a href="#features">Features</a><a href="#playground">Explore</a><a href="#trial">Trial</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Fetchly">GitHub</a><a class="nav-cta" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download</a></nav>
+<button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Open navigation" aria-expanded="false">☰</button><nav class="navlinks"><a href="#features">Features</a><a href="#playground">Explore</a><a href="#trial">Trial</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Fetchly">GitHub</a><a class="nav-cta" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download</a></nav>
 </header>
 
 <main>
@@ -235,7 +236,7 @@ section h2{letter-spacing:-.045em}
 <div class="trial-wrap">
 <div class="trial-card">
   <div class="trial-top"><div><div class="trial-badge">✦ 49-day trial</div><div class="trial-days">49 <span>days to start</span></div></div><div class="section-label">No account required</div></div>
-  <p class="trial-copy">The trial starts when Fetchly is first used. Streak rewards are earned once per milestone, so consistent use can extend your time without turning the system into an endless daily check-in loop.</p>
+  <p class="trial-copy">The trial starts when Fetchly is first used. Streak rewards are earned once per milestone, so consistent use can extend your time without turning the system into an endless daily check-in loop.</p><div class="actions"><button class="btn secondary" id="checkinStreak">Check in today</button><span class="note" id="checkinStatus">Browser demo streak · not connected to the desktop app</span></div>
 </div>
 <div class="streak-card">
   <div class="streak-head"><div><div class="section-label">Reward streak</div><h3 style="margin:4px 0 0">Keep the run alive.</h3></div><div class="streak-count" id="streakCount">1 <span class="streak-label">day</span></div></div>
@@ -301,9 +302,40 @@ const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e
 document.addEventListener("keydown",e=>{if(e.key==="Escape")modal.classList.remove("open")});
 
 const trialMilestones=[3,7,14,21,30,45];
+const rewardDays=[1,2,3,5,7,10];
+const streakKey="fetchly-demo-streak-v2";
 let demoStreak=1;
-function renderStreak(){const count=$("#streakCount");if(count)count.innerHTML=demoStreak+' <span class="streak-label">'+(demoStreak===1?'day':'days')+'</span>';$("#trial .milestone").forEach((el,i)=>el.classList.toggle("earned",demoStreak>=trialMilestones[i]))}
-document.querySelector("#trial")?.addEventListener("click",()=>{demoStreak=demoStreak>=45?1:demoStreak+1;renderStreak();toast("Demo streak advanced to "+demoStreak+" day"+(demoStreak===1?"":"s"))});
+try{
+  const saved=JSON.parse(localStorage.getItem(streakKey)||"null");
+  const today=new Date().toISOString().slice(0,10);
+  if(saved?.date===today){demoStreak=Math.max(1,Number(saved.streak)||1)}
+  else if(saved?.date){
+    const prev=new Date(saved.date+"T00:00:00");
+    const now=new Date(today+"T00:00:00");
+    const diff=Math.round((now-prev)/86400000);
+    demoStreak=diff===1?Math.max(1,Number(saved.streak||1)+1):1;
+  }
+}catch{}
+function renderStreak(){
+  const count=$("#streakCount");
+  if(count)count.innerHTML=demoStreak+' <span class="streak-label">'+(demoStreak===1?'day':'days')+'</span>';
+  $("#trial .milestone").forEach((el,i)=>el.classList.toggle("earned",demoStreak>=trialMilestones[i]));
+}
+function checkIn(){
+  const today=new Date().toISOString().slice(0,10);
+  localStorage.setItem(streakKey,JSON.stringify({date:today,streak:demoStreak}));
+  const earned=trialMilestones.reduce((sum,day,i)=>sum+(demoStreak>=day?rewardDays[i]:0),0);
+  const status=$("#checkinStatus");
+  if(status)status.textContent=earned?("Browser demo · +"+earned+" bonus days earned"): "Browser demo · keep the streak going";
+  toast("Streak checked in · "+demoStreak+" day"+(demoStreak===1?"":"s"));
+}
+$("#checkinStreak")?.addEventListener("click",checkIn);
+$("#mobileNavToggle")?.addEventListener("click",()=>{
+  const nav=$("#mobileNavToggle"),menu=$(".navlinks"),open=menu.classList.toggle("open");
+  nav.setAttribute("aria-expanded",String(open));
+});
+$(".navlinks a").forEach(a=>a.addEventListener("click",()=>{$(".navlinks")?.classList.remove("open");$("#mobileNavToggle")?.setAttribute("aria-expanded","false")}));
+$(".feature").forEach(card=>card.addEventListener("click",()=>{card.classList.toggle("selected");toast(card.querySelector("h3")?.textContent+" selected")}));
 renderStreak();
 
 </script>
