@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
+using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
 
 namespace DownloadManager.Core;
 
+[SupportedOSPlatform("windows")]
 public sealed class LicenseService
 {
     public const int TrialDays = 14;
