@@ -46,9 +46,11 @@ GwIDAQAB
         if (licensed is not null) return licensed;
 
         var trial = ReadOrCreateTrial(now);
+        if (trial.LastSeenAt > now.AddMinutes(5))
+            return LicenseState.Locked("The system clock moved backwards. Set the correct Windows date/time or enter a license key.");
+
         trial = UpdateStreak(trial, now);
         var ends = trial.FirstSeenAt.AddDays(TrialDays + trial.BonusDays);
-        if (trial.LastSeenAt > now.AddMinutes(5))
             return LicenseState.Locked("The system clock moved backwards. Set the correct Windows date/time or enter a license key.");
 
         if (now <= ends)
