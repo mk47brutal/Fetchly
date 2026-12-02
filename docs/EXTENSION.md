@@ -18,7 +18,7 @@ Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Fetchly.NativeHos
 | Browser | Page | Steps |
 |---|---|---|
 | Chrome | `chrome://extensions` | Developer mode -> Load unpacked -> `artifacts\extension` |
-| Edge   | `edge://extensions`   | Developer mode -> Load unpacked -> `artifacts\extension` |
+| Edge   | `edge://extensions`   | End users: install the published Edge Add-ons listing. Developers/testing: Developer mode -> Load unpacked -> `artifacts\extension` |
 | Brave  | `brave://extensions`  | Developer mode -> Load unpacked -> `artifacts\extension` |
 
 3. The extension ID shown on that page must be `cbafdifjimnbobpngmfljjlhnaklfkpe`. If it differs, run
