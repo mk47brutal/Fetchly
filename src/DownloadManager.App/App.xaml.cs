@@ -13,6 +13,7 @@ public partial class App : Application
     public static DownloadManagerService Manager { get; private set; } = null!;
     public static AppSettingsStore Settings { get; private set; } = null!;
     public static ToolManager Tools { get; private set; } = null!;
+    public static LicenseService License { get; private set; } = null!;
 
     /// <summary>True once the user chose Exit (or Windows is shutting down): the window may then really close.</summary>
     public static bool IsExiting { get; private set; }
@@ -51,6 +52,7 @@ public partial class App : Application
         try
         {
             Directory.CreateDirectory(DataDir);
+            License = new LicenseService(DataDir);
             var repo = new SqliteDownloadRepository(Path.Combine(DataDir, "fetchly.sqlite"));
             var engineOptions = new EngineOptions();
             var limiter = new SpeedLimiter();
@@ -65,7 +67,7 @@ public partial class App : Application
             var engine = new RoutingDownloadEngine(
                 new HttpDownloadEngine(http, engineOptions, limiter),
                 new YtDlpEngine(Tools, engineOptions, limiter));
-            Manager = new DownloadManagerService(repo, engine, managerOptions);
+            Manager = new DownloadManagerService(repo, engine, managerOptions, license: License);
 
             // Settings must be applied before downloads resume, so the first transfers already use them.
             await repo.InitializeAsync();
@@ -87,6 +89,8 @@ public partial class App : Application
 
             var window = new MainWindow();
             MainWin = window;
+            if (!License.Current.CanDownload)
+                window.Dispatcher.BeginInvoke(new Action(() => window.OpenLicenseWindow()));
             Tray = new TrayService(ShowMainWindow, ExitApp);
 
             var startHidden = e.Args.Contains("--minimized");
