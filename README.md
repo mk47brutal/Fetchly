@@ -4,6 +4,8 @@
 
 > **Fetchra** is the product website and search-facing brand for the Fetchly project.
 
+[![Build](https://github.com/mk47brutal/Fetchly/actions/workflows/build.yml/badge.svg)](https://github.com/mk47brutal/Fetchly/actions/workflows/build.yml) [![Pages](https://github.com/mk47brutal/Fetchly/actions/workflows/pages.yml/badge.svg)](https://github.com/mk47brutal/Fetchly/actions/workflows/pages.yml)
+
 **Fetchly is a free Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, automatic retries, and browser integration for Edge, Chrome and Brave.**
 
 Built for people who want more control than a browser's built-in downloader: Fetchly keeps downloads organized, can use multiple connections when the server supports them, and keeps your download history and settings on your PC.
@@ -50,14 +52,6 @@ Fetchly does not promise a fixed "X times faster" result. Multi-connection speed
 4. If you skipped browser setup during installation, use the Start menu shortcut **Fetchly browser extension folder** or Fetchly's **Browser extension** setup screen.
 
 ## Using it
-## Install
-1. Run `Fetchly-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
-   (Prefer no installer? Unzip `Fetchly-<version>-portable.zip` anywhere and run `Fetchly.exe`.)
-2. For **Edge**, the installer registers Fetchly as an external Edge extension. Once the Fetchly extension is published in Microsoft Edge Add-ons, Edge installs it automatically on startup; no **Load unpacked** step is required. Native messaging is registered at the same time.
-3. Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info > Run anyway**.
-4. If you skipped browser setup during installation, use the Start menu shortcut **Fetchly browser extension folder** and load that folder from your browser's extension manager.
-
-## Using it
 - Paste a link and press Enter, or drag a link onto the window.
 - **Change...** next to *Save to* picks the folder for new downloads. Partial files are kept in a hidden
   `.fetchly-partial` folder there, so big files never fill your system drive.
@@ -79,6 +73,14 @@ The Edge extension package is built with `scripts\\package-edge-extension.ps1` a
     dotnet test Fetchly.slnx
 
 JS tests for the extension: `node --test src/DownloadManager.Extension/test/*.test.mjs` (Node 20+).
+
+## Project documentation
+
+- [Contribution guide](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Capability comparison](docs/COMPARISON.md)
+- [GitHub discovery strategy](docs/GITHUB-DISCOVERY.md)
+- [Changelog](CHANGELOG.md)
 
 ## GitHub discovery
 
