@@ -35,6 +35,7 @@ Copy-Item (Join-Path $artifacts 'Fetchly.exe') $stage
 Copy-Item (Join-Path $artifacts 'Fetchly.NativeHost.exe') $stage
 Copy-Item (Join-Path $artifacts 'extension') (Join-Path $stage 'extension') -Recurse
 Copy-Item (Join-Path $PSScriptRoot 'register-native-host.ps1') $stage
+Copy-Item (Join-Path $PSScriptRoot 'setup-browser-extension.ps1') $stage
 $zip = Join-Path $outDir "Fetchly-$version-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
