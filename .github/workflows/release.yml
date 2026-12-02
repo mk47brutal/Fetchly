@@ -39,7 +39,9 @@ jobs:
 
       - name: Build release packages
         shell: pwsh
-        run: .\scripts\build-installer.ps1
+        run: |
+          .\scripts\build-installer.ps1
+          .\scripts\package-edge-extension.ps1
 
       - name: List release files
         shell: pwsh
@@ -54,3 +56,4 @@ jobs:
           files: |
             artifacts/installer/Fetchly-Setup-*.exe
             artifacts/installer/Fetchly-*-portable.zip
+            artifacts/installer/Fetchly-*-edge-extension.zip
