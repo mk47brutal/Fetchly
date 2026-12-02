@@ -79,7 +79,7 @@ public partial class App : Application
             _scheduler.Start();
 
             // Browser integration: the native host talks to this pipe (current user only).
-            var handler = new IpcCommandHandler(Manager, managerOptions, OpenFolderAsync);
+            var handler = new IpcCommandHandler(Manager, managerOptions, OpenFolderAsync, license: License);
             _ipc = new IpcPipeServer(handler);
             _ipc.Start();
 
