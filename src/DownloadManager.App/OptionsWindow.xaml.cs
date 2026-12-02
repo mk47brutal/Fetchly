@@ -17,8 +17,8 @@ public partial class OptionsWindow : Window
         SpeedBox.Text = s.SpeedLimitKBps.ToString(CultureInfo.InvariantCulture);
         RetriesBox.Text = s.MaxRetries.ToString(CultureInfo.InvariantCulture);
         DelayBox.Text = s.RetryBaseDelaySeconds.ToString("0.##", CultureInfo.InvariantCulture);
-        ThemeBox.SelectedIndex = s.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 };
-        AccentBox.SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Accents, s.Accent));
+        ThemeBox.SelectedIndex = s.Theme switch { "Light" => 1, _ => 2 };
+        AccentBox.SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Accents, s.Accent == "Terracotta" ? "Purple" : s.Accent));
         EmbedBox.IsChecked = s.EmbedVideoExtras;
         AutoCategorizeBox.IsChecked = s.AutoCategorize;
         NotifyBox.IsChecked = s.NotifyOnComplete;
