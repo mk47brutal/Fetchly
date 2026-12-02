@@ -34,7 +34,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
-Name: "browserintegration"; Description: "Set up the Fetchly browser extension"; Flags: checkedonce
+Name: "browserintegration"; Description: "Set up Fetchly in your default Chromium browser"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceDir}\Fetchly.exe"; DestDir: "{app}"; Flags: ignoreversion
