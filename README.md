@@ -2,7 +2,7 @@
 
 # Fetchly — Free Download Manager for Windows
 
-> **Fetchra** is the product website and search-facing brand for the Fetchly project.
+> **Velto** is the product website and search-facing brand for the Fetchly project.
 
 [![Build](https://github.com/mk47brutal/Fetchly/actions/workflows/build.yml/badge.svg)](https://github.com/mk47brutal/Fetchly/actions/workflows/build.yml) [![Pages](https://github.com/mk47brutal/Fetchly/actions/workflows/pages.yml/badge.svg)](https://github.com/mk47brutal/Fetchly/actions/workflows/pages.yml)
 
