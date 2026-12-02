@@ -1,98 +1,82 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Fetchly — Fast Download Manager for Windows</title>
-  <meta name="description" content="Fetchly is a fast Windows download manager and download accelerator with multi-connection downloads, pause and resume, queues, scheduling, retries, and Edge, Chrome and Brave integration.">
-  <meta name="keywords" content="download manager, fast download manager, Windows download manager, download accelerator, free download manager, IDM alternative, multi connection downloader">
-  <meta name="theme-color" content="#0b1020">
-  <link rel="canonical" href="https://mk47brutal.github.io/Fetchly/">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Fetchly — Fast Download Manager for Windows">
-  <meta property="og:description" content="Fast, focused Windows downloading with multi-connection transfers, pause/resume, queues, scheduling and browser integration.">
-  <meta property="og:url" content="https://mk47brutal.github.io/Fetchly/">
-  <meta property="og:image" content="https://raw.githubusercontent.com/mk47brutal/Fetchly/main/logo-preview.png">
-  <style>
-    :root{--bg:#070b14;--panel:#0d1424;--panel2:#111a2e;--text:#f5f7fb;--muted:#aeb8ca;--line:#26324a;--accent:#66e3ff;--accent2:#8b7cff}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 80% 0,#172247 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 24px}.nav{height:76px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:11px;align-items:center;font-weight:800;font-size:20px}.brand img{width:34px;height:34px;border-radius:9px}.navlinks{display:flex;gap:22px;color:var(--muted);font-size:14px}.navlinks a:hover{color:var(--text)}
-    .hero{padding:88px 0 72px;text-align:center}.eyebrow{display:inline-block;padding:7px 12px;border:1px solid #31405e;background:#0d1629;border-radius:999px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.03em}.hero h1{max-width:850px;margin:22px auto 16px;font-size:clamp(42px,7vw,76px);line-height:1.02;letter-spacing:-.055em}.hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:19px}.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 16px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:11px;border:1px solid var(--line);font-weight:800}.primary{background:var(--text);color:#080c15;border-color:var(--text)}.secondary{background:#10182a}.note{font-size:13px;color:#8995aa}
-    .mock{margin:45px auto 0;max-width:920px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#111a2e,#090e19);padding:12px;box-shadow:0 30px 90px #0008}.window{border:1px solid #2a3853;border-radius:12px;overflow:hidden;background:#0b111e;text-align:left}.bar{padding:10px 14px;border-bottom:1px solid #222d43;color:#8e9ab0;font-size:12px}.row{display:grid;grid-template-columns:180px 1fr;min-height:240px}.side{padding:18px;border-right:1px solid #222d43;color:#9ca8bd}.side b{display:block;color:#fff;margin-bottom:20px}.side div{padding:8px 0}.main{padding:24px}.stat{display:flex;gap:12px;flex-wrap:wrap}.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;flex:1;min-width:160px}.card small{color:#8995aa}.card strong{display:block;font-size:22px;margin-top:3px}.download{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px}.progress{height:7px;border-radius:9px;background:#202b40;margin-top:12px;overflow:hidden}.progress i{display:block;width:72%;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
-    section{padding:78px 0}section h2{font-size:38px;line-height:1.15;letter-spacing:-.03em;margin:0 0 12px}section>p{color:var(--muted);max-width:700px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}.feature{padding:24px;border:1px solid var(--line);border-radius:15px;background:rgba(13,20,36,.72)}.icon{font-size:24px}.feature h3{margin:10px 0 6px}.feature p{color:var(--muted);margin:0}.split{display:grid;grid-template-columns:1fr 1fr;gap:22px}.panel{padding:28px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}ul{padding-left:20px;color:var(--muted)}li{margin:8px 0}.faq{border-top:1px solid var(--line)}details{padding:18px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:750}details p{color:var(--muted);max-width:780px}.cta{text-align:center;padding:70px 20px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#101a31,#0b111e)}footer{padding:38px 0;color:#8995aa;border-top:1px solid var(--line);font-size:13px}
-    @media(max-width:760px){.navlinks{display:none}.hero{padding-top:55px}.row{grid-template-columns:1fr}.side{display:none}.grid,.split{grid-template-columns:1fr}.hero h1{font-size:48px}}
-  </style>
-  <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Fetchly","applicationCategory":"DownloadManager","operatingSystem":"Windows","description":"Fast Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, retries and browser integration.","url":"https://mk47brutal.github.io/Fetchly/","downloadUrl":"https://github.com/mk47brutal/Fetchly/releases/latest"}
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fetchly — Free Fast Download Manager for Windows</title>
+<meta name="description" content="Fetchly is a free Windows download manager built for faster, more reliable downloads with multi-connection transfers, pause and resume, queues, scheduling and browser integration.">
+<meta name="keywords" content="free download manager, fast download manager, Windows download manager, download accelerator, IDM alternative, downloader for Windows">
+<meta name="theme-color" content="#10091d">
+<link rel="canonical" href="https://mk47brutal.github.io/Fetchly/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fetchly — Free Fast Download Manager for Windows">
+<meta property="og:description" content="A focused Windows download manager for faster, more reliable and organized downloads.">
+<meta property="og:url" content="https://mk47brutal.github.io/Fetchly/">
+<meta property="og:image" content="https://raw.githubusercontent.com/mk47brutal/Fetchly/main/logo-preview.png">
+<style>
+:root{--bg:#0b0710;--bg2:#100a18;--panel:#15101d;--panel2:#1b1425;--line:#30233d;--line2:#443052;--text:#f8f5fb;--muted:#a9a0b4;--purple:#9b6cff;--purple2:#6f3fd1;--white:#fff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 500px at 50% -180px,#32145d 0,transparent 68%),linear-gradient(180deg,#0b0710 0,#0d0812 55%,#0a070d 100%);color:var(--text);font:15px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 65%);opacity:.35}
+a{color:inherit;text-decoration:none}.wrap{max-width:1160px;margin:auto;padding:0 28px}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.05)}.brand{display:flex;gap:10px;align-items:center;font-size:20px;font-weight:850;letter-spacing:-.03em}.brand img{width:34px;height:34px;border-radius:9px;box-shadow:0 0 28px rgba(155,108,255,.2)}.navlinks{display:flex;gap:26px;color:#9e94aa;font-size:13px;font-weight:650}.navlinks a:hover{color:#fff}.nav-cta{border:1px solid #4b3560;padding:8px 13px;border-radius:8px;color:#eee;background:#171021}
+.hero{position:relative;text-align:center;padding:88px 0 42px}.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #4b3561;background:#160e20;color:#b995ff;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:.11em}.dot{width:6px;height:6px;border-radius:50%;background:#a878ff;box-shadow:0 0 12px #a878ff}.hero h1{max-width:900px;margin:22px auto 17px;font-size:clamp(44px,7vw,78px);line-height:.98;letter-spacing:-.065em}.hero h1 span{color:#b388ff}.hero p{max-width:720px;margin:auto;color:#aaa1b5;font-size:18px}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:28px 0 12px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #3b2c49;font-weight:800;font-size:14px}.primary{background:#f5f1f8;color:#110b16;border-color:#f5f1f8}.primary:hover{background:#fff}.secondary{background:#17101f;color:#e8e1ed}.secondary:hover{border-color:#634879;background:#1d1428}.note{font-size:12px;color:#766c80}
+.hero-stage{max-width:1020px;margin:54px auto 0;position:relative}.glow{position:absolute;width:540px;height:260px;left:50%;top:40px;transform:translateX(-50%);background:#6d36bf;filter:blur(100px);opacity:.16}.app{position:relative;border:1px solid #40304e;border-radius:13px;background:#110c17;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 70px rgba(111,63,209,.12);overflow:hidden;text-align:left}.titlebar{height:42px;border-bottom:1px solid #2b2034;display:flex;align-items:center;gap:8px;padding:0 14px;color:#857a8d;font-size:11px}.traffic{display:flex;gap:5px}.traffic i{width:7px;height:7px;border-radius:50%;background:#45384b}.appbody{display:grid;grid-template-columns:190px 1fr;min-height:340px}.sidebar{border-right:1px solid #2b2034;padding:20px 13px;background:#100b15}.sidebrand{padding:0 10px 19px;font-weight:850;letter-spacing:.08em;font-size:12px}.sideitem{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:7px;color:#817689;font-size:12px}.sideitem.active{color:#eee6f4;background:#21172b}.sideitem b{font-size:13px}.content{padding:22px}.contenthead{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.contenthead h3{margin:0;font-size:18px}.add{border:1px solid #4b3560;border-radius:7px;padding:7px 11px;color:#c5a8ff;font-size:11px;font-weight:800}.downloadrow{border:1px solid #30243a;background:#17111d;border-radius:9px;padding:14px;margin-bottom:9px}.filetop{display:flex;justify-content:space-between;gap:20px;font-size:12px}.filetop span{color:#8d8195}.barbg{height:5px;background:#2a2032;border-radius:99px;margin-top:11px;overflow:hidden}.barfg{height:100%;width:68%;background:linear-gradient(90deg,#7040c4,#b084ff);border-radius:99px}.meta{display:flex;justify-content:space-between;margin-top:7px;color:#766b7e;font-size:10px}
+section{padding:92px 0}section h2{font-size:38px;line-height:1.1;letter-spacing:-.045em;margin:0 0 10px}section>p{color:var(--muted);max-width:690px}.section-label{color:#9e70ed;text-transform:uppercase;font-size:10px;font-weight:850;letter-spacing:.14em;margin-bottom:10px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:28px}.feature{min-height:185px;padding:23px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,rgba(24,17,32,.95),rgba(15,10,20,.95));transition:transform .2s,border-color .2s,background .2s}.feature:hover{transform:translateY(-3px);border-color:#503968;background:#1a1223}.icon{width:34px;height:34px;border:1px solid #49335c;border-radius:8px;display:grid;place-items:center;color:#bc98ff;background:#1b1225;font-size:16px}.feature h3{margin:16px 0 5px;font-size:15px}.feature p{margin:0;color:#8f8598;font-size:13px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.panel{padding:30px;border:1px solid var(--line);border-radius:10px;background:#130d19}.panel p,.panel li{color:#958a9d;font-size:14px}.panel ol{padding-left:20px}.panel li{margin:9px 0}.panel strong{color:#eee}.comparison{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:28px;background:#120c18}.comparison div{display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:13px 17px;border-bottom:1px solid #261c30;font-size:13px}.comparison div:last-child{border:0}.comparison div:first-child{background:#191021;color:#c5b5d0;font-weight:800}.yes{color:#b995ff}.muted{color:#756a7d}.faq{border-top:1px solid var(--line);margin-top:24px}details{padding:18px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:750}details p{color:#8f8497;max-width:780px;margin-bottom:0}.cta{text-align:center;border:1px solid #3b2a4a;border-radius:12px;padding:65px 24px;background:radial-gradient(circle at 50% 0,#2b1641 0,transparent 55%),#130d19}.cta p{margin:0 auto;color:#978c9f}.cta .actions{margin-bottom:0}footer{border-top:1px solid #211827;padding:35px 0 48px;color:#71677a;font-size:12px}footer a:hover{color:#b69aD2}
+.intro-squares{position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;animation:intro 2.5s ease-out forwards}.sq{position:absolute;width:8px;height:8px;background:#a877ff;box-shadow:0 0 18px #8b54ee;border-radius:2px;animation:orbit 1.7s cubic-bezier(.4,0,.2,1) forwards}.sq:nth-child(1){left:18%;top:24%;animation-delay:.05s}.sq:nth-child(2){left:82%;top:24%;animation-delay:.15s}.sq:nth-child(3){left:82%;top:76%;animation-delay:.25s}.sq:nth-child(4){left:18%;top:76%;animation-delay:.35s}@keyframes orbit{0%{transform:scale(1);opacity:0}15%{opacity:1}55%{transform:translate(0,0) scale(1)}100%{transform:translate(var(--x,0),var(--y,0)) scale(0);opacity:0}}@keyframes intro{0%{opacity:1}75%{opacity:1}100%{opacity:0}}
+@media(max-width:760px){.navlinks{display:none}.nav{height:68px}.hero{padding-top:62px}.hero h1{font-size:48px}.appbody{grid-template-columns:1fr}.sidebar{display:none}.grid,.split{grid-template-columns:1fr}.comparison div{grid-template-columns:1fr}.comparison div:first-child{display:none}.hero-stage{margin-top:40px}.content{padding:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.intro-squares{display:none}.feature{transition:none}}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Fetchly","applicationCategory":"DownloadManager","operatingSystem":"Windows","description":"Free Windows download manager with multi-connection downloads, pause and resume, queues, scheduling, retries and browser integration.","url":"https://mk47brutal.github.io/Fetchly/","downloadUrl":"https://github.com/mk47brutal/Fetchly/releases/latest"}
+</script>
 </head>
 <body>
+<div class="intro-squares" aria-hidden="true"><i class="sq"></i><i class="sq"></i><i class="sq"></i><i class="sq"></i></div>
 <header class="wrap nav">
-  <a class="brand" href="#"><img src="../logo-preview.png" alt="Fetchly logo">Fetchly</a>
-  <nav class="navlinks"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Fetchly">GitHub</a></nav>
+<a class="brand" href="#"><img src="../logo-preview.png" alt="Fetchly">Fetchly</a>
+<nav class="navlinks"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Fetchly">GitHub</a><a class="nav-cta" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download</a></nav>
 </header>
-
 <main>
 <section class="hero wrap">
-  <span class="eyebrow">WINDOWS DOWNLOAD MANAGER</span>
-  <h1>Download faster. Stay in control.</h1>
-  <p>Fetchly is a fast download manager and download accelerator for Windows, built for multi-connection transfers, reliable pause/resume, organized queues, scheduling and browser integration.</p>
-  <div class="actions">
-    <a class="btn primary" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download Fetchly</a>
-    <a class="btn secondary" href="#features">Explore features</a>
-  </div>
-  <div class="note">14-day offline trial • No account required • Windows x64</div>
-
-  <div class="mock" aria-label="Fetchly interface preview">
-    <div class="window">
-      <div class="bar">Fetchly · Downloads</div>
-      <div class="row">
-        <aside class="side"><b>FETCHLY</b><div>Downloads</div><div>Queues</div><div>Scheduler</div><div>Browser extension</div></aside>
-        <div class="main">
-          <div class="stat"><div class="card"><small>Active</small><strong>3</strong></div><div class="card"><small>Speed</small><strong>18.4 MB/s</strong></div><div class="card"><small>Queued</small><strong>12</strong></div></div>
-          <div class="download"><b>Example-file.zip</b><br><span class="note">Downloading · 1.42 GB / 2.00 GB</span><div class="progress"><i></i></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="eyebrow"><span class="dot"></span> WINDOWS DOWNLOAD MANAGER</div>
+<h1>Downloads, <span>without the nonsense.</span></h1>
+<p>Fetchly is a fast, focused download manager for Windows. Get more control over large downloads with multi-connection transfers, pause and resume, queues, scheduling and browser integration.</p>
+<div class="actions"><a class="btn primary" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download Fetchly</a><a class="btn secondary" href="#features">See what it does</a></div>
+<div class="note">Windows x64 · No account required · Open source</div>
+<div class="hero-stage"><div class="glow"></div><div class="app">
+<div class="titlebar"><span class="traffic"><i></i><i></i><i></i></span> Fetchly · Downloads</div>
+<div class="appbody"><aside class="sidebar"><div class="sidebrand">FETCHLY</div><div class="sideitem active"><b>↓</b> Downloads</div><div class="sideitem"><b>≡</b> Queues</div><div class="sideitem"><b>◷</b> Scheduler</div><div class="sideitem"><b>⌁</b> Browser</div><div class="sideitem"><b>⚙</b> Settings</div></aside>
+<div class="content"><div class="contenthead"><h3>Downloads</h3><span class="add">+ Add URL</span></div>
+<div class="downloadrow"><div class="filetop"><b>Example-file.zip</b><span>Downloading</span></div><div class="barbg"><div class="barfg"></div></div><div class="meta"><span>1.36 GB / 2.00 GB</span><span>18.4 MB/s · 00:36</span></div></div>
+<div class="downloadrow"><div class="filetop"><b>Project-assets.7z</b><span>Paused</span></div><div class="barbg"><div class="barfg" style="width:43%"></div></div><div class="meta"><span>860 MB / 2.00 GB</span><span>Paused by user</span></div></div>
+<div class="downloadrow"><div class="filetop"><b>Linux.iso</b><span>Queued</span></div><div class="meta"><span>Waiting for slot</span><span>Queue #3</span></div></div>
+</div></div></div></div>
 </section>
 
-<section id="features" class="wrap">
-  <h2>Everything you need from a modern downloader.</h2>
-  <p>Fetchly focuses on the parts of downloading that browsers often keep simple: control, recovery, organization and efficient connections.</p>
-  <div class="grid">
-    <article class="feature"><div class="icon">⚡</div><h3>Multi-connection downloads</h3><p>Use multiple connections to the same file when the server supports it. Real speed depends on the server, network and file.</p></article>
-    <article class="feature"><div class="icon">↻</div><h3>Pause & resume</h3><p>Continue interrupted downloads instead of throwing away progress when a transfer stops.</p></article>
-    <article class="feature"><div class="icon">🌐</div><h3>Browser integration</h3><p>Send supported downloads and links from Edge, Chrome and Brave to the Fetchly desktop app.</p></article>
-    <article class="feature"><div class="icon">📦</div><h3>Queues & scheduler</h3><p>Organize large batches and decide when queued downloads should start.</p></article>
-    <article class="feature"><div class="icon">🔁</div><h3>Automatic retries</h3><p>Recover from temporary network failures without restarting the whole download manually.</p></article>
-    <article class="feature"><div class="icon">🔒</div><h3>Local-first</h3><p>No account and no telemetry service. Your download history, settings and browser communication stay local to Windows.</p></article>
-  </div>
+<section id="features" class="wrap"><div class="section-label">Why Fetchly</div><h2>A proper download manager.</h2><p>Not another browser tab with a progress bar. Fetchly is built around control, recovery and keeping big downloads organized.</p>
+<div class="grid">
+<article class="feature"><div class="icon">↯</div><h3>Multi-connection downloads</h3><p>Use multiple connections when the server supports it. Actual speed still depends on the server, network and connection limits.</p></article>
+<article class="feature"><div class="icon">↻</div><h3>Pause & resume</h3><p>Stop a transfer and continue it later without throwing away completed progress.</p></article>
+<article class="feature"><div class="icon">⌁</div><h3>Browser integration</h3><p>Send supported downloads from Edge, Chrome and Brave to the Fetchly desktop app.</p></article>
+<article class="feature"><div class="icon">≡</div><h3>Queues & scheduling</h3><p>Line up large batches and control when queued downloads are allowed to start.</p></article>
+<article class="feature"><div class="icon">↗</div><h3>Automatic retries</h3><p>Recover from temporary connection failures without manually restarting the transfer.</p></article>
+<article class="feature"><div class="icon">▣</div><h3>Local-first workflow</h3><p>Download management stays on your Windows machine. No account is needed for the normal workflow.</p></article>
+</div></section>
+
+<section id="how" class="wrap"><div class="split">
+<div class="panel"><div class="section-label">Simple setup</div><h2>From browser to download.</h2><p>Install Fetchly, connect your browser, then let the desktop app handle the transfer.</p><ol><li>Install the Windows application.</li><li>Open <strong>Browser</strong> inside Fetchly.</li><li>Follow the guided extension setup.</li><li>Send downloads from your browser and manage them in Fetchly.</li></ol></div>
+<div class="panel"><div class="section-label">Built for Windows</div><h2>An IDM-style alternative, without the clutter.</h2><p>Fetchly focuses on the features people actually want from a dedicated downloader while keeping the interface straightforward.</p><ul><li>Multi-connection transfer support</li><li>Pause, resume and retry</li><li>Queues and scheduling</li><li>Edge, Chrome and Brave integration</li><li>Windows desktop application</li></ul></div>
+</div>
+<div class="comparison"><div><span>Feature</span><span>Fetchly</span><span>Typical browser downloader</span></div><div><span>Pause & resume</span><span class="yes">✓</span><span class="muted">Limited</span></div><div><span>Download queues</span><span class="yes">✓</span><span class="muted">—</span></div><div><span>Scheduling</span><span class="yes">✓</span><span class="muted">—</span></div><div><span>Multi-connection support</span><span class="yes">✓</span><span class="muted">Usually single transfer</span></div></div>
 </section>
 
-<section id="how" class="wrap">
-  <div class="split">
-    <div class="panel"><h2>From browser to Fetchly in seconds.</h2><p>Install Fetchly, connect your browser, and send downloads to a dedicated manager whenever you want more control.</p><ol><li>Install the Windows app.</li><li>Open <b>Browser extension</b> in Fetchly.</li><li>Follow the built-in setup animation.</li><li>Send downloads from your browser and manage them in Fetchly.</li></ol></div>
-    <div class="panel"><h2>A practical IDM alternative.</h2><p>Looking for a Windows download manager instead of relying on a browser downloader? Fetchly is designed around the same core idea: better control over large and unreliable transfers.</p><ul><li>Windows desktop application</li><li>Multi-connection transfer support</li><li>Pause, resume and retry</li><li>Queues and scheduling</li><li>Edge, Chrome and Brave integration</li><li>Offline-first licensing model</li></ul></div>
-  </div>
-</section>
+<section id="faq" class="wrap"><div class="section-label">FAQ</div><h2>Questions, answered.</h2><div class="faq">
+<details><summary>Is Fetchly free?</summary><p>Check the current release and licensing information on GitHub for the version you are using. Fetchly does not require an account for its normal workflow.</p></details>
+<details><summary>Can Fetchly make downloads faster?</summary><p>It can improve throughput when a server supports multiple connections and a single connection is the bottleneck. There is no guaranteed speed multiplier.</p></details>
+<details><summary>Does Fetchly work with Edge and Chrome?</summary><p>Fetchly includes browser integration for Microsoft Edge, Google Chrome and Brave through its browser extension.</p></details>
+<details><summary>Is Fetchly an IDM alternative?</summary><p>Yes. Fetchly is designed around the same core category: a dedicated Windows download manager with stronger transfer control than a browser alone.</p></details>
+</div></section>
 
-<section id="faq" class="wrap">
-  <h2>Frequently asked questions</h2>
-  <div class="faq">
-    <details><summary>Is Fetchly free?</summary><p>A fresh installation includes a 14-day offline trial. After the trial, a valid license is required for downloads. Fetchly does not require an account or a subscription server.</p></details>
-    <details><summary>Can Fetchly make downloads faster?</summary><p>It can improve throughput when a server or host limits a single connection and allows multiple connections. There is no guaranteed speed multiplier; your result depends on the server, network, file and connection limits.</p></details>
-    <details><summary>Does Fetchly work with Edge and Chrome?</summary><p>Yes. Fetchly includes browser integration for Microsoft Edge, Google Chrome and Brave. The desktop app also includes a guided extension setup flow.</p></details>
-    <details><summary>Is Fetchly an IDM alternative?</summary><p>Fetchly is a Windows download manager built around similar goals: faster multi-connection transfers, pause/resume, retries, queues, scheduling and browser integration.</p></details>
-    <details><summary>Does Fetchly collect telemetry?</summary><p>Fetchly is designed as a local-first application and does not require an account or telemetry service for its normal download workflow.</p></details>
-  </div>
-</section>
-
-<section class="wrap">
-  <div class="cta"><h2>Ready to take control of your downloads?</h2><p>Try Fetchly on Windows and see whether a dedicated download manager fits your workflow.</p><div class="actions"><a class="btn primary" href="https://github.com/mk47brutal/Fetchly/releases/latest">Get Fetchly</a><a class="btn secondary" href="https://github.com/mk47brutal/Fetchly">View source on GitHub</a></div></div>
-</section>
+<section class="wrap"><div class="cta"><div class="section-label">Get started</div><h2>Take control of your downloads.</h2><p>Download Fetchly for Windows and see what a dedicated downloader feels like.</p><div class="actions"><a class="btn primary" href="https://github.com/mk47brutal/Fetchly/releases/latest">Get Fetchly</a><a class="btn secondary" href="https://github.com/mk47brutal/Fetchly">View source</a></div></div></section>
 </main>
-
 <footer><div class="wrap">© 2026 Fetchly · <a href="PRIVACY.md">Privacy</a> · <a href="LICENSING.md">Licensing</a> · <a href="EXTENSION.md">Browser extension</a></div></footer>
 </body>
 </html>
