@@ -10,9 +10,9 @@ public sealed class AppSettings
     public int MaxRetries { get; set; } = 5;
     public double RetryBaseDelaySeconds { get; set; } = 2;
     /// <summary>"System", "Light" or "Dark".</summary>
-    public string Theme { get; set; } = "Dark";
-    /// <summary>"Purple", "Sage", "Forest", "Ink" or "Mono".</summary>
-    public string Accent { get; set; } = "Purple";
+    public string Theme { get; set; } = "System";
+    /// <summary>"Terracotta", "Sage", "Forest", "Ink" or "Mono".</summary>
+    public string Accent { get; set; } = "Terracotta";
     /// <summary>Folder for new downloads; null or empty = the Windows Downloads folder.</summary>
     public string? DownloadFolder { get; set; }
     public bool MinimizeToTray { get; set; } = true;
