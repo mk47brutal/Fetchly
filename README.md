@@ -1,12 +1,35 @@
 <p align="center"><img src="assets/logo.png" width="96" alt="Fetchly logo" /></p>
 
-# Fetchly
+# Fetchly — Fast Download Manager for Windows
 
-A fast, private download manager for Windows. Multi-connection downloads, pause and resume, queues and a weekly
-scheduler, automatic retries, and a browser extension for Chrome, Edge and Brave.
+**Fetchly is a fast Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, automatic retries, and browser integration for Edge, Chrome and Brave.**
 
-Built with .NET 10 and WPF. Everything stays on your PC: no accounts, no telemetry.
+Built for people who want more control than a browser's built-in downloader: Fetchly keeps downloads organized, can use multiple connections when the server supports them, and keeps your download history and settings on your PC.
 
+**Private by design:** no account and no telemetry service. A fresh installation includes a **14-day offline trial**; a license is required after the trial.
+
+## Why Fetchly
+
+- ⚡ **Faster downloads** — segmented, multi-connection transfers can use several connections to the same file when the server allows it.
+- 🔁 **Pause and resume** — continue interrupted downloads instead of starting large files over.
+- 🌐 **Browser integration** — send browser downloads and supported direct links from Edge, Chrome or Brave to Fetchly.
+- 📋 **Clipboard and drag & drop** — paste or drop one or many links directly into Fetchly.
+- 📦 **Queues and scheduler** — organize downloads and schedule when they start.
+- 🎯 **Automatic retries** — recover from transient network failures without babysitting downloads.
+- 🎬 **Video and audio downloads** — choose quality for supported YouTube links and playlists through Fetchly's built-in tools.
+- 🖥️ **Clean Windows interface** — search, filter, progress, speed, remaining time and status in one place.
+- 🔒 **Local-first** — download history, settings, logs and browser communication stay local to your Windows PC.
+
+> **How much faster is it?** Multi-connection downloading can be faster than a single browser connection on servers that throttle individual connections, but the actual speed depends on the server, network and file. Fetchly does not promise a fixed speed multiplier.
+
+## Install
+1. Run `Fetchly-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
+   (Prefer no installer? Unzip `Fetchly-<version>-portable.zip` anywhere and run `Fetchly.exe`.)
+2. For **Edge**, the installer registers Fetchly as an external Edge extension. Once the Fetchly extension is published in Microsoft Edge Add-ons, Edge installs it automatically on startup; no **Load unpacked** step is required. Native messaging is registered at the same time.
+3. Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info > Run anyway**.
+4. If you skipped browser setup during installation, use the Start menu shortcut **Fetchly browser extension folder** or Fetchly's **Browser extension** setup screen.
+
+## Using it
 ## Install
 1. Run `Fetchly-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
    (Prefer no installer? Unzip `Fetchly-<version>-portable.zip` anywhere and run `Fetchly.exe`.)
