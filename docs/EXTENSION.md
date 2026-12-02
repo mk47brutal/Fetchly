@@ -12,8 +12,8 @@ Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Fetchly.NativeHos
   (`src/DownloadManager.Extension/extension-id.txt`, pinned by the `key` in the extension manifest).
 
 ## Install
-1. For end users, run `Fetchly-Setup-<version>.exe`. It registers the native messaging host and, when browser setup is enabled, detects the Windows default Chromium browser, opens its extension manager, and highlights the installed extension folder.
-2. Enable Developer mode and choose Load unpacked (the extension is unpacked/developer-mode for now, not published to a store):
+1. For end users, run `Fetchly-Setup-<version>.exe`. It registers the native messaging host and registers the Edge extension for automatic installation from Microsoft Edge Add-ons.
+2. Edge installs Fetchly automatically once the extension is published in the Edge Add-ons store; no Load unpacked step is required:
 
 | Browser | Page | Steps |
 |---|---|---|
@@ -63,7 +63,7 @@ Limits: 64 KB per request, 1 MB per reply. Error codes: `invalid_json`, `bad_req
   media are detected and explained, not downloaded. Fetchly does not bypass DRM, paywalls or access controls.
 * Chrome shows a brief "download started" flash before the extension cancels its copy.
 * Files sent by the extension use Fetchly's normal settings (connections per download, speed limit, queue).
-* Not published to any extension store; unpacked loading only.
+* Edge Add-ons publication is required for automatic Edge installation. Chrome/Brave remain unpacked until their store distribution is added.
 
 ## Troubleshooting
 | Popup says | Meaning / fix |
