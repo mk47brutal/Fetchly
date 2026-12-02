@@ -18,6 +18,9 @@ public sealed record LicenseState(
     string Customer,
     string Message)
 {
+    public int TrialStreak { get; init; }
+    public int TrialBonusDays { get; init; }
+    public int NextTrialRewardDays { get; init; }
     public static LicenseState Trial(DateTimeOffset endsAt) =>
         new(false, true, true, endsAt, null, "", $"Trial · {Math.Max(0, (endsAt - DateTimeOffset.UtcNow).Days)} days remaining");
 
