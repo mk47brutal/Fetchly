@@ -12,9 +12,8 @@ Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Fetchly.NativeHos
   (`src/DownloadManager.Extension/extension-id.txt`, pinned by the `key` in the extension manifest).
 
 ## Install
-1. Run `setup.bat` (or `scripts\setup.ps1`). It builds `artifacts\Fetchly.exe`, `artifacts\Fetchly.NativeHost.exe`,
-   copies the extension to `artifacts\extension`, and registers the host for Chrome, Edge and Brave.
-2. Load the extension (it is unpacked/developer-mode for now, not published to a store):
+1. For end users, run `Fetchly-Setup-<version>.exe`. It registers the native messaging host and, when browser setup is enabled, detects the Windows default Chromium browser, opens its extension manager, and highlights the installed extension folder.
+2. Enable Developer mode and choose Load unpacked (the extension is unpacked/developer-mode for now, not published to a store):
 
 | Browser | Page | Steps |
 |---|---|---|
