@@ -17,8 +17,23 @@ public partial class LicenseWindow : Window
         StateText.Text = state.IsLicensed
             ? $"Licensed to {state.Customer}. {state.Message}"
             : state.IsTrial
-                ? $"{state.Message}. Enter a license key below to activate Fetchly permanently or for the licensed period."
+                ? $"{state.Message}. Keep a daily streak to unlock bonus trial days."
                 : state.Message;
+
+        if (state.IsTrial)
+        {
+            StreakText.Text = $"🔥 {state.Streak} day";
+            RewardText.Text = state.BonusDays > 0
+                ? $"{state.BonusDays} bonus day{(state.BonusDays == 1 ? "" : "s")} earned"
+                : state.NextRewardStreak is int next
+                    ? $"Next reward at a {next}-day streak"
+                    : "Build a daily streak to earn bonus days";
+        }
+        else
+        {
+            StreakText.Text = "—";
+            RewardText.Text = "Streak rewards apply during the trial.";
+        }
     }
 
     private void Activate_Click(object sender, RoutedEventArgs e)
