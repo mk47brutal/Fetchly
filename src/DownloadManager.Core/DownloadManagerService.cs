@@ -81,6 +81,31 @@ public sealed class DownloadManagerService : IAsyncDisposable
         foreach (var item in await _repo.ListAsync(ct).ConfigureAwait(false))
         {
             var dirty = false;
+
+            // A download can be interrupted between the final file move and the
+            // database write. Treat an existing valid final file as completed
+            // instead of downloading it again on the next launch.
+            if (item.Status != DownloadStatus.Completed && File.Exists(item.FinalPath))
+            {
+                try
+                {
+                    var length = new FileInfo(item.FinalPath).Length;
+                    if (item.TotalBytes > 0 && length == item.TotalBytes)
+                    {
+                        item.Status = DownloadStatus.Completed;
+                        item.DownloadedBytes = length;
+                        item.CompletedAt ??= File.GetLastWriteTimeUtc(item.FinalPath);
+                        item.ErrorMessage = null;
+                        dirty = true;
+                        _log.LogInformation("Recovered completed file for download {Id}", item.Id);
+                    }
+                }
+                catch (IOException ex)
+                {
+                    _log.LogDebug(ex, "Could not inspect final file for recovered download {Id}", item.Id);
+                }
+            }
+
             if (item.Status == DownloadStatus.Downloading)
             {
                 item.Status = DownloadStatus.Paused;
@@ -88,11 +113,29 @@ public sealed class DownloadManagerService : IAsyncDisposable
                 dirty = true;
                 _log.LogInformation("Recovered interrupted download {Id} as Paused", item.Id);
             }
+
+            // A stale database record may point at a missing partial file. Keep
+            // the item resumable, but reset byte bookkeeping so the engine does
+            // not trust offsets that no longer exist.
+            if (item.Status is DownloadStatus.Paused or DownloadStatus.Failed &&
+                item.DownloadedBytes > 0 && !HasPartialData(item))
+            {
+                item.DownloadedBytes = 0;
+                item.TotalBytes = -1;
+                item.AcceptsRanges = false;
+                item.ETag = null;
+                item.LastModified = null;
+                item.SegmentCount = 0;
+                dirty = true;
+                _log.LogInformation("Reset stale partial state for download {Id}", item.Id);
+            }
+
             if (!_queues.ContainsKey(item.QueueName))
             {
                 item.QueueName = QueueInfo.MainName;
                 dirty = true;
             }
+
             if (dirty) await _repo.SaveAsync(item, ct).ConfigureAwait(false);
             _items[item.Id] = item;
         }
@@ -603,6 +646,29 @@ public sealed class DownloadManagerService : IAsyncDisposable
     {
         try { run.Cts.Cancel(); }
         catch (ObjectDisposedException) { }
+    }
+
+    private static bool HasPartialData(DownloadItem item)
+    {
+        if (string.IsNullOrWhiteSpace(item.TempPath)) return false;
+        try
+        {
+            if (File.Exists(item.TempPath)) return new FileInfo(item.TempPath).Length > 0;
+            if (item.SegmentCount >= 2)
+            {
+                var dir = Path.GetDirectoryName(Path.GetFullPath(item.TempPath));
+                var name = Path.GetFileName(item.TempPath);
+                return dir is not null && Directory.Exists(dir) &&
+                    Directory.EnumerateFiles(dir, name + ".seg*").Any(f =>
+                    {
+                        try { return new FileInfo(f).Length > 0; }
+                        catch { return false; }
+                    });
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return false;
     }
 
     private static void ResetProgress(DownloadItem item)
