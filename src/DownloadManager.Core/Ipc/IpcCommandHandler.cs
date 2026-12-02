@@ -1,10 +1,12 @@
 using DownloadManager.Core;
+using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DownloadManager.Core.Ipc;
 
 /// <summary>Executes validated protocol commands against the real download manager.</summary>
+[SupportedOSPlatform("windows")]
 public sealed class IpcCommandHandler
 {
     private readonly DownloadManagerService _manager;

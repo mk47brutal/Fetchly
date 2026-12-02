@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -9,6 +10,7 @@ namespace DownloadManager.Core;
 /// retries transient failures with backoff and keeps queues progressing automatically.
 /// Independent of any UI. Events are raised on background threads.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class DownloadManagerService : IAsyncDisposable
 {
     private enum StopReason { None = 0, Pause = 1, Cancel = 2 }
