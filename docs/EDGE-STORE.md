@@ -12,9 +12,9 @@ Before submission, verify that the package's manifest version matches the deskto
 
 **Name:** Fetchly Integration
 
-**Short description:** Send browser downloads and direct media links to the Fetchly Windows download manager.
+**Short description:** Fast Windows download manager with multi-connection downloads, pause/resume, queues and browser integration.
 
-**Purpose:** Fetchly Integration is a companion extension for Fetchly. It lets users send browser downloads, links, and supported direct media files to the Fetchly desktop download manager running locally on Windows.
+**Purpose:** Fetchly Integration is the browser companion for Fetchly, a Windows download manager and download accelerator. It lets users send browser downloads, links, and supported direct media files to the Fetchly desktop app running locally on Windows.
 
 **Key features:**
 - Optional hand-off of browser downloads to Fetchly.
