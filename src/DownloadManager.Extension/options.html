@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fetchly settings</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { max-width: 640px; margin: 0 auto; padding: 24px; }
+    fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 14px 0; padding: 10px 14px; }
+    legend { padding: 0 6px; font-weight: 600; }
+    label.check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+    label.check small { display: block; color: var(--muted); }
+    textarea { min-height: 110px; font-family: Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <h1>Fetchly browser integration</h1>
+  <p class="muted">Nothing is sent to Fetchly until you turn integration on. Settings are stored only in this browser profile.</p>
+
+  <fieldset>
+    <legend>Integration</legend>
+    <label class="check"><input type="checkbox" id="enabled">
+      <span>Enable Fetchly integration<small>Master switch for the toolbar popup actions, the right-click menu, and download hand-off.</small></span></label>
+    <label class="check"><input type="checkbox" id="interceptDownloads">
+      <span>Send browser downloads to Fetchly<small>When off, downloads stay with the browser; only the right-click menu and popup use Fetchly.</small></span></label>
+    <label class="check"><input type="checkbox" id="fallbackToBrowser">
+      <span>If Fetchly is unavailable, let the browser download the file<small>Recommended. Otherwise the download is dropped with a notification.</small></span></label>
+    <label class="check"><input type="checkbox" id="notifyOnSend">
+      <span>Show a notification when a download is sent</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Videos and images</legend>
+    <label class="check"><input type="checkbox" id="pageButtons">
+      <span>Show a download button over videos and images<small>Appears when you hover a video or a larger image. Needs the integration switch above.</small></span></label>
+    <label class="check"><input type="checkbox" id="sniffMedia">
+      <span>Detect video and audio files that pages load<small>Lists them in the toolbar popup and lets the video button find the real file when the page uses a blob: player. The list stays in the browser and is cleared when you close it. HLS/DASH streams and DRM video cannot be saved.</small></span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>YouTube</legend>
+    <label for="youtubeFormat">Quality for the video button on YouTube pages</label>
+    <select id="youtubeFormat"></select>
+    <p class="muted">Right-click a YouTube page or link and choose Download with Fetchly to pick a different quality each time. Fetchly saves one video at a time, never a whole playlist. Only download videos you have the right to save.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Filters</legend>
+    <label for="minSizeMB">Ignore downloads smaller than (MB, 0 = send everything)</label>
+    <input type="number" id="minSizeMB" min="0" step="1" style="width:120px">
+    <p></p>
+    <label for="excludedSites">Never intercept downloads from these sites (one per line)</label>
+    <textarea id="excludedSites" spellcheck="false" placeholder="example.com&#10;*.bank.example"></textarea>
+    <p class="muted">Sites that need you to be logged in usually must be listed here: Fetchly does not copy your browser's cookies, so such downloads would be refused by the server.</p>
+  </fieldset>
+
+  <div class="row">
+    <button class="primary" id="save" type="button">Save</button>
+    <span id="status" role="status" aria-live="polite"></span>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

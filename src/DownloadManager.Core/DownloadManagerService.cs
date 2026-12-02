@@ -1,0 +1,565 @@
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace DownloadManager.Core;
+
+/// <summary>
+/// Orchestrates downloads: owns item and queue state, persists it, runs the engine for each active item,
+/// retries transient failures with backoff and keeps queues progressing automatically.
+/// Independent of any UI. Events are raised on background threads.
+/// </summary>
+public sealed class DownloadManagerService : IAsyncDisposable
+{
+    private enum StopReason { None = 0, Pause = 1, Cancel = 2 }
+
+    private sealed class RunningDownload
+    {
+        public CancellationTokenSource Cts { get; } = new();
+        public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public volatile StopReason Reason;
+    }
+
+    private readonly IDownloadRepository _repo;
+    private readonly IDownloadEngine _engine;
+    private readonly DownloadManagerOptions _options;
+    private readonly ILogger _log;
+    private readonly ConcurrentDictionary<Guid, DownloadItem> _items = new();
+    private readonly ConcurrentDictionary<Guid, RunningDownload> _running = new();
+    private readonly ConcurrentDictionary<string, QueueInfo> _queues = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _gate = new();
+    private volatile bool _disposed;
+
+    public event EventHandler<DownloadChangedEventArgs>? Changed;
+    public event EventHandler<Guid>? Removed;
+
+    public DownloadManagerService(
+        IDownloadRepository repo,
+        IDownloadEngine engine,
+        DownloadManagerOptions options,
+        ILogger<DownloadManagerService>? logger = null)
+    {
+        _repo = repo;
+        _engine = engine;
+        _options = options;
+        _log = (ILogger?)logger ?? NullLogger.Instance;
+    }
+
+    public IReadOnlyList<DownloadItem> Items => _items.Values.OrderBy(i => i.CreatedAt).ToList();
+
+    public IReadOnlyList<QueueInfo> Queues =>
+        _queues.Values.OrderBy(q => q.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+    public DownloadItem Get(Guid id) =>
+        _items.TryGetValue(id, out var item) ? item : throw new KeyNotFoundException($"Download {id} not found.");
+
+    public QueueInfo GetQueue(string name) =>
+        _queues.TryGetValue(name, out var q) ? q : throw new KeyNotFoundException($"Queue '{name}' not found.");
+
+    // ------------------------------------------------------------------
+    // Startup
+    // ------------------------------------------------------------------
+
+    /// <summary>Loads persisted state. Anything that was mid-transfer when the app died becomes Paused.</summary>
+    public async Task InitializeAsync(CancellationToken ct = default)
+    {
+        await _repo.InitializeAsync(ct).ConfigureAwait(false);
+
+        foreach (var queue in await _repo.ListQueuesAsync(ct).ConfigureAwait(false)) _queues[queue.Name] = queue;
+        if (!_queues.ContainsKey(QueueInfo.MainName))
+        {
+            var main = new QueueInfo();
+            await _repo.SaveQueueAsync(main, ct).ConfigureAwait(false);
+            _queues[main.Name] = main;
+        }
+
+        foreach (var item in await _repo.ListAsync(ct).ConfigureAwait(false))
+        {
+            var dirty = false;
+            if (item.Status == DownloadStatus.Downloading)
+            {
+                item.Status = DownloadStatus.Paused;
+                item.ErrorMessage = null;
+                dirty = true;
+                _log.LogInformation("Recovered interrupted download {Id} as Paused", item.Id);
+            }
+            if (!_queues.ContainsKey(item.QueueName))
+            {
+                item.QueueName = QueueInfo.MainName;
+                dirty = true;
+            }
+            if (dirty) await _repo.SaveAsync(item, ct).ConfigureAwait(false);
+            _items[item.Id] = item;
+        }
+
+        // Scheduled queues are started or stopped by the scheduler; the rest resume waiting items now.
+        foreach (var queue in _queues.Values.Where(q => !q.ScheduleEnabled).ToList())
+            await PumpAsync(queue.Name).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Downloads
+    // ------------------------------------------------------------------
+
+    public async Task<DownloadItem> AddAsync(
+        string url,
+        string? destinationDirectory = null,
+        string? fileName = null,
+        bool startNow = true,
+        CancellationToken ct = default,
+        string? queueName = null,
+        string? referrer = null,
+        string? mediaFormat = null)
+    {
+        if (!UrlValidator.TryParse(url, out var uri, out var error))
+            throw new ArgumentException(error, nameof(url));
+
+        // Video pages (YouTube) are not files: they go to the media engine with a quality choice.
+        string? media = null;
+        if (VideoSites.TryGetVideoId(uri, out var videoId))
+        {
+            media = MediaFormats.IsValid(mediaFormat) ? mediaFormat : MediaFormats.Best;
+            uri = new Uri(VideoSites.CanonicalUrl(videoId));
+        }
+        else if (!string.IsNullOrEmpty(mediaFormat))
+        {
+            throw new ArgumentException("Video and audio formats are only available for YouTube links.", nameof(mediaFormat));
+        }
+
+        var dir = string.IsNullOrWhiteSpace(destinationDirectory) ? _options.DefaultDirectory : destinationDirectory;
+        if (!Path.IsPathFullyQualified(dir))
+            throw new ArgumentException("Destination directory must be an absolute path.", nameof(destinationDirectory));
+
+        var queue = string.IsNullOrWhiteSpace(queueName) ? QueueInfo.MainName : queueName;
+        if (!_queues.TryGetValue(queue, out var queueInfo))
+            throw new ArgumentException($"Unknown queue '{queue}'.", nameof(queueName));
+
+        var id = Guid.NewGuid();
+        var locked = media is null && !string.IsNullOrWhiteSpace(fileName);
+        var item = new DownloadItem
+        {
+            Id = id,
+            Url = uri.AbsoluteUri,
+            FileName = locked ? FileNameHelper.Sanitize(fileName)
+                : media is not null ? $"YouTube {videoId}.{MediaFormats.Find(media)!.Extension}"
+                : FileNameHelper.FromUrl(uri),
+            FileNameLocked = locked,
+            DestinationDirectory = Path.GetFullPath(dir),
+            TempPath = NewTempPath(id, dir),
+            Status = DownloadStatus.Queued,
+            QueueName = queueInfo.Name,
+            Referrer = UrlValidator.TryParse(referrer, out var refUri, out _) ? refUri.AbsoluteUri : null,
+            MediaFormat = media,
+        };
+
+        await _repo.SaveAsync(item, ct).ConfigureAwait(false);
+        _items[id] = item;
+        Raise(item);
+
+        if (startNow) await PumpAsync(item.QueueName).ConfigureAwait(false);
+        return item;
+    }
+
+    private string NewTempPath(Guid id, string destinationDirectory)
+    {
+        var root = _options.PartialFilesInDestination
+            ? Path.Combine(Path.GetFullPath(destinationDirectory), ".fetchly-partial")
+            : Path.GetFullPath(_options.TempDirectory);
+        return Path.Combine(root, id.ToString("N") + ".part");
+    }
+
+    /// <summary>Starts or resumes a download immediately, regardless of queue limits (also used to retry a failed one).</summary>
+    public async Task StartAsync(Guid id, CancellationToken ct = default)
+    {
+        var item = Get(id);
+        if (item.Status == DownloadStatus.Completed)
+            throw new InvalidOperationException("Download is already completed.");
+
+        if (!TryReserve(item, out var run)) return;
+        await LaunchAsync(item, run, ct).ConfigureAwait(false);
+    }
+
+    public async Task PauseAsync(Guid id)
+    {
+        var item = Get(id);
+        if (_running.TryGetValue(id, out var run))
+        {
+            if (run.Reason != StopReason.Cancel) run.Reason = StopReason.Pause;
+            SafeCancel(run);
+            await run.Done.Task.ConfigureAwait(false);
+            return;
+        }
+
+        if (item.Status == DownloadStatus.Queued)
+        {
+            item.Status = DownloadStatus.Paused;
+            await SafeSaveAsync(item).ConfigureAwait(false);
+            Raise(item);
+        }
+    }
+
+    /// <summary>Stops the transfer, deletes partial data and resets progress.</summary>
+    public async Task CancelAsync(Guid id)
+    {
+        var item = Get(id);
+        if (_running.TryGetValue(id, out var run))
+        {
+            run.Reason = StopReason.Cancel;
+            SafeCancel(run);
+            await run.Done.Task.ConfigureAwait(false);
+            return;
+        }
+
+        if (item.Status is DownloadStatus.Completed or DownloadStatus.Cancelled) return;
+
+        TempFiles.DeleteAll(item.TempPath);
+        ResetProgress(item);
+        item.Status = DownloadStatus.Cancelled;
+        await SafeSaveAsync(item).ConfigureAwait(false);
+        Raise(item);
+    }
+
+    /// <summary>Discards partial data and downloads from the beginning.</summary>
+    public async Task RestartAsync(Guid id, CancellationToken ct = default)
+    {
+        var item = Get(id);
+        if (item.Status == DownloadStatus.Completed)
+            throw new InvalidOperationException("Delete the completed download and add it again to re-download it.");
+        await CancelAsync(id).ConfigureAwait(false);
+        // A restart is a clean slate, so the partial file can move to the current preferred location.
+        item.TempPath = NewTempPath(id, item.DestinationDirectory);
+        await StartAsync(id, ct).ConfigureAwait(false);
+    }
+
+    public async Task DeleteAsync(Guid id, bool deleteFile = false, CancellationToken ct = default)
+    {
+        var item = Get(id);
+        if (_running.ContainsKey(id)) await CancelAsync(id).ConfigureAwait(false);
+
+        TempFiles.DeleteAll(item.TempPath);
+        if (deleteFile && item.Status == DownloadStatus.Completed)
+        {
+            try { File.Delete(item.FinalPath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _log.LogWarning(ex, "Could not delete file for download {Id}", id);
+            }
+        }
+
+        await _repo.DeleteAsync(id, ct).ConfigureAwait(false);
+        _items.TryRemove(id, out _);
+        Removed?.Invoke(this, id);
+    }
+
+    /// <summary>Completes when the download is no longer running (immediately if it is not).</summary>
+    public Task WaitAsync(Guid id) =>
+        _running.TryGetValue(id, out var run) ? run.Done.Task : Task.CompletedTask;
+
+    // ------------------------------------------------------------------
+    // Queues
+    // ------------------------------------------------------------------
+
+    public async Task<QueueInfo> CreateQueueAsync(string name, int maxConcurrent = 3, CancellationToken ct = default)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length is 0 or > 40 || name.Any(char.IsControl))
+            throw new ArgumentException("A queue name must be 1 to 40 characters.", nameof(name));
+
+        var queue = new QueueInfo { Name = name, MaxConcurrent = Math.Clamp(maxConcurrent, 1, 10) };
+        if (!_queues.TryAdd(name, queue))
+            throw new ArgumentException($"A queue named '{name}' already exists.", nameof(name));
+
+        try { await _repo.SaveQueueAsync(queue, ct).ConfigureAwait(false); }
+        catch { _queues.TryRemove(name, out _); throw; }
+        return queue;
+    }
+
+    /// <summary>Persists changes made to a queue object (limits, schedule) and lets it start waiting items.</summary>
+    public async Task UpdateQueueAsync(QueueInfo queue, CancellationToken ct = default)
+    {
+        var existing = GetQueue(queue.Name);
+        if (!ReferenceEquals(existing, queue))
+        {
+            existing.MaxConcurrent = queue.MaxConcurrent;
+            existing.IsRunning = queue.IsRunning;
+            existing.ScheduleEnabled = queue.ScheduleEnabled;
+            existing.StartTime = queue.StartTime;
+            existing.StopTime = queue.StopTime;
+            existing.Days = queue.Days;
+        }
+        existing.MaxConcurrent = Math.Clamp(existing.MaxConcurrent, 1, 10);
+
+        await _repo.SaveQueueAsync(existing, ct).ConfigureAwait(false);
+        await PumpAsync(existing.Name).ConfigureAwait(false);
+    }
+
+    public async Task DeleteQueueAsync(string name, CancellationToken ct = default)
+    {
+        var queue = GetQueue(name);
+        if (string.Equals(queue.Name, QueueInfo.MainName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The Main queue cannot be deleted.");
+
+        foreach (var item in _items.Values.Where(i => string.Equals(i.QueueName, queue.Name, StringComparison.OrdinalIgnoreCase)).ToList())
+            await MoveToQueueAsync(item.Id, QueueInfo.MainName, ct).ConfigureAwait(false);
+
+        _queues.TryRemove(queue.Name, out _);
+        await _repo.DeleteQueueAsync(queue.Name, ct).ConfigureAwait(false);
+    }
+
+    public async Task MoveToQueueAsync(Guid id, string queueName, CancellationToken ct = default)
+    {
+        var item = Get(id);
+        var queue = GetQueue(queueName);
+        item.QueueName = queue.Name;
+        await _repo.SaveAsync(item, ct).ConfigureAwait(false);
+        Raise(item);
+        await PumpAsync(queue.Name).ConfigureAwait(false);
+    }
+
+    /// <summary>Lets the queue run: waiting items start, up to its concurrency limit, and keep progressing.</summary>
+    public async Task StartQueueAsync(string name, CancellationToken ct = default)
+    {
+        var queue = GetQueue(name);
+        queue.IsRunning = true;
+        await _repo.SaveQueueAsync(queue, ct).ConfigureAwait(false);
+        await PumpAsync(queue.Name).ConfigureAwait(false);
+    }
+
+    /// <summary>Pauses the queue: running items stop (progress kept) and wait as Queued until the queue starts again.</summary>
+    public async Task StopQueueAsync(string name, CancellationToken ct = default)
+    {
+        var queue = GetQueue(name);
+        queue.IsRunning = false;
+        await _repo.SaveQueueAsync(queue, ct).ConfigureAwait(false);
+
+        var running = _items.Values
+            .Where(i => string.Equals(i.QueueName, queue.Name, StringComparison.OrdinalIgnoreCase) && _running.ContainsKey(i.Id))
+            .ToList();
+        foreach (var item in running)
+        {
+            await PauseAsync(item.Id).ConfigureAwait(false);
+            if (item.Status == DownloadStatus.Paused)
+            {
+                item.Status = DownloadStatus.Queued;
+                await SafeSaveAsync(item).ConfigureAwait(false);
+                Raise(item);
+            }
+        }
+    }
+
+    /// <summary>Starts waiting items of a running queue until its concurrency limit is reached.</summary>
+    public async Task PumpAsync(string queueName)
+    {
+        if (_disposed) return;
+
+        var launches = new List<(DownloadItem Item, RunningDownload Run)>();
+        lock (_gate)
+        {
+            if (!_queues.TryGetValue(queueName, out var queue) || !queue.IsRunning) return;
+
+            var active = _items.Values.Count(i =>
+                string.Equals(i.QueueName, queue.Name, StringComparison.OrdinalIgnoreCase) && _running.ContainsKey(i.Id));
+            var free = queue.MaxConcurrent - active;
+            if (free <= 0) return;
+
+            var waiting = _items.Values
+                .Where(i => i.Status == DownloadStatus.Queued &&
+                            string.Equals(i.QueueName, queue.Name, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(i => i.CreatedAt);
+            foreach (var candidate in waiting)
+            {
+                if (free <= 0) break;
+                if (_running.ContainsKey(candidate.Id)) continue;
+                var run = new RunningDownload();
+                _running[candidate.Id] = run;
+                launches.Add((candidate, run));
+                free--;
+            }
+        }
+
+        foreach (var (item, run) in launches)
+        {
+            try { await LaunchAsync(item, run, CancellationToken.None).ConfigureAwait(false); }
+            catch (Exception ex) { _log.LogError(ex, "Could not start download {Id}", item.Id); }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        var runs = _running.Values.ToArray();
+        foreach (var run in runs)
+        {
+            if (run.Reason == StopReason.None) run.Reason = StopReason.Pause;
+            SafeCancel(run);
+        }
+        await Task.WhenAll(runs.Select(r => r.Done.Task)).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Internals
+    // ------------------------------------------------------------------
+
+    private bool TryReserve(DownloadItem item, out RunningDownload run)
+    {
+        lock (_gate)
+        {
+            if (_running.ContainsKey(item.Id)) { run = null!; return false; }
+            run = new RunningDownload();
+            _running[item.Id] = run;
+            return true;
+        }
+    }
+
+    private async Task LaunchAsync(DownloadItem item, RunningDownload run, CancellationToken ct)
+    {
+        try
+        {
+            if (item.Status == DownloadStatus.Cancelled) ResetProgress(item);
+            item.Status = DownloadStatus.Downloading;
+            item.ErrorMessage = null;
+            item.StatusNote = null;
+            item.BytesPerSecond = 0;
+            await _repo.SaveAsync(item, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            _running.TryRemove(item.Id, out _);
+            run.Cts.Dispose();
+            run.Done.TrySetResult();
+            throw;
+        }
+
+        Raise(item);
+        _ = Task.Run(() => RunAsync(item, run));
+    }
+
+    private async Task RunAsync(DownloadItem item, RunningDownload run)
+    {
+        using var persistCts = new CancellationTokenSource();
+        var persistLoop = PersistLoopAsync(item, persistCts.Token);
+
+        var progress = new InlineProgress<DownloadProgress>(p =>
+        {
+            item.BytesPerSecond = p.BytesPerSecond;
+            Raise(item);
+        });
+
+        try
+        {
+            var attempt = 0;
+            while (true)
+            {
+                try
+                {
+                    await _engine.RunAsync(item, progress, run.Cts.Token).ConfigureAwait(false);
+                    break;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException &&
+                                           attempt < _options.Retry.MaxRetries &&
+                                           RetryPolicy.IsRetryable(ex))
+                {
+                    attempt++;
+                    var delay = _options.Retry.GetDelay(attempt, (ex as DownloadException)?.RetryAfter);
+                    item.BytesPerSecond = 0;
+                    item.StatusNote = $"Retrying in {Math.Ceiling(delay.TotalSeconds)}s (attempt {attempt}/{_options.Retry.MaxRetries})";
+                    _log.LogWarning("Download {Id} hit a transient error ({Error}); retry {Attempt}/{Max} in {Delay}",
+                        item.Id, ex.GetType().Name, attempt, _options.Retry.MaxRetries, delay);
+                    Raise(item);
+
+                    await Task.Delay(delay, run.Cts.Token).ConfigureAwait(false); // cancellation exits via the outer catch
+                    item.StatusNote = null;
+                    Raise(item);
+                }
+            }
+
+            item.Status = DownloadStatus.Completed;
+            item.CompletedAt = DateTimeOffset.UtcNow;
+            item.ErrorMessage = null;
+            _log.LogInformation("Download {Id} completed ({Bytes} bytes) from {Url}",
+                item.Id, item.DownloadedBytes, UrlValidator.Redact(item.Url));
+        }
+        catch (OperationCanceledException) when (run.Cts.IsCancellationRequested)
+        {
+            if (run.Reason == StopReason.Cancel)
+            {
+                TempFiles.DeleteAll(item.TempPath);
+                ResetProgress(item);
+                item.Status = DownloadStatus.Cancelled;
+            }
+            else
+            {
+                item.Status = DownloadStatus.Paused;
+            }
+        }
+        catch (Exception ex)
+        {
+            item.Status = DownloadStatus.Failed;
+            item.ErrorMessage = ex.Message;
+            _log.LogWarning(ex, "Download {Id} failed ({Url})", item.Id, UrlValidator.Redact(item.Url));
+        }
+        finally
+        {
+            item.BytesPerSecond = 0;
+            item.StatusNote = null;
+            persistCts.Cancel();
+            await persistLoop.ConfigureAwait(false);
+            await SafeSaveAsync(item).ConfigureAwait(false);
+            Raise(item);
+
+            _running.TryRemove(item.Id, out _);
+            run.Cts.Dispose();
+            run.Done.TrySetResult();
+
+            _ = KickAsync(item.QueueName); // a slot is free: start the next waiting download
+        }
+    }
+
+    private async Task KickAsync(string queueName)
+    {
+        try { await PumpAsync(queueName).ConfigureAwait(false); }
+        catch (Exception ex) { _log.LogError(ex, "Queue progression failed"); }
+    }
+
+    /// <summary>Persists byte counters about once a second so a crash loses at most a moment of bookkeeping.</summary>
+    private async Task PersistLoopAsync(DownloadItem item, CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+                await SafeSaveAsync(item).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task SafeSaveAsync(DownloadItem item)
+    {
+        try { await _repo.SaveAsync(item, CancellationToken.None).ConfigureAwait(false); }
+        catch (Exception ex) { _log.LogError(ex, "Failed to persist download {Id}", item.Id); }
+    }
+
+    private void Raise(DownloadItem item)
+    {
+        try { Changed?.Invoke(this, new DownloadChangedEventArgs(item)); }
+        catch (Exception ex) { _log.LogError(ex, "Changed handler threw"); }
+    }
+
+    private static void SafeCancel(RunningDownload run)
+    {
+        try { run.Cts.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
+
+    private static void ResetProgress(DownloadItem item)
+    {
+        item.DownloadedBytes = 0;
+        item.TotalBytes = -1;
+        item.AcceptsRanges = false;
+        item.ETag = null;
+        item.LastModified = null;
+        item.ErrorMessage = null;
+        item.SegmentCount = 0;
+        item.BytesPerSecond = 0;
+    }
+}

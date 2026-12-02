@@ -1,0 +1,91 @@
+# Browser extension (Chrome, Edge, Brave)
+
+## How it fits together
+```
+Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Fetchly.NativeHost.exe  --named pipe (current user only)-->  Fetchly.exe
+```
+* The extension never talks to the network or the app directly; it can only send the JSON commands listed below.
+* The host validates every message (size, version, command name, URL scheme, payload shape) and refuses
+  destination paths and unknown fields. The app validates again. There is **no HTTP/TCP listener**.
+* The pipe is created with `PipeOptions.CurrentUserOnly`, so other Windows accounts cannot connect.
+* Registration is per-user (HKCU) and removable. The host manifest allows exactly one extension ID
+  (`src/DownloadManager.Extension/extension-id.txt`, pinned by the `key` in the extension manifest).
+
+## Install
+1. Run `setup.bat` (or `scripts\setup.ps1`). It builds `artifacts\Fetchly.exe`, `artifacts\Fetchly.NativeHost.exe`,
+   copies the extension to `artifacts\extension`, and registers the host for Chrome, Edge and Brave.
+2. Load the extension (it is unpacked/developer-mode for now, not published to a store):
+
+| Browser | Page | Steps |
+|---|---|---|
+| Chrome | `chrome://extensions` | Developer mode -> Load unpacked -> `artifacts\extension` |
+| Edge   | `edge://extensions`   | Developer mode -> Load unpacked -> `artifacts\extension` |
+| Brave  | `brave://extensions`  | Developer mode -> Load unpacked -> `artifacts\extension` |
+
+3. The extension ID shown on that page must be `cbafdifjimnbobpngmfljjlhnaklfkpe`. If it differs, run
+   `scripts\register-native-host.ps1 -ExtensionId <id shown>`.
+4. Open the Fetchly toolbar popup. The settings page opens on first install. **Nothing is sent to Fetchly until you
+   tick "Enable Fetchly integration".**
+
+Uninstall: `scripts\register-native-host.ps1 -Uninstall`, then remove the extension in the browser.
+
+## What it does
+* **Download hand-off** (opt-in): when the browser starts an eligible http(s) download the extension cancels the
+  browser's copy, erases it from the browser's list, and sends the URL to Fetchly. If Fetchly cannot be reached it
+  restarts the download in the browser (setting: "fall back to browser") so nothing is lost.
+* **Right-click menus**: download link, download media (video/audio element), download links in selection,
+  find downloadable media on the page.
+* **Popup**: connection status, enable switch, manual add, recent downloads with pause/resume/cancel, open folder.
+* **Settings**: master switch, send-to-Fetchly vs leave-to-browser, fallback, notifications, minimum size, excluded sites.
+* Fetchly starts itself (minimised) when you send it a download while it is not running.
+
+## Protocol v1 (JSON)
+Request `{ "v":1, "id":"abc", "command":"add_download", "payload":{"url":"https://..."} }`
+Reply `{ "v":1, "id":"abc", "ok":true, "data":{...} }` or `{ ..., "ok":false, "error":{"code":"invalid_url","message":"..."} }`
+
+| Command | Payload | Notes |
+|---|---|---|
+| `ping` | - | host-level; reports `appConnected` |
+| `get_status` | - | active/queued/paused/failed/completed counts, aggregate speed |
+| `add_download` | `url`, optional `fileName`, `referrer`, `source`, `media` | http/https only; same URL already active -> `duplicate:true`. `media` (`best`, `1080`, `720`, `480`, `audio-mp3`, `audio-m4a`) is only accepted for YouTube video links, which are downloaded with yt-dlp; the app normalises the link to `watch?v=<id>` |
+| `pause_download` / `resume_download` / `cancel_download` | `id` | |
+| `get_recent_downloads` | optional `limit` (1-50) | never includes URLs |
+| `open_downloads_folder` | - | opens the configured downloads folder only |
+
+Limits: 64 KB per request, 1 MB per reply. Error codes: `invalid_json`, `bad_request`, `unsupported_version`,
+`unknown_command`, `message_too_large`, `invalid_url`, `field_not_allowed`, `invalid_id`, `not_found`,
+`invalid_state`, `app_unavailable`, `internal_error`.
+
+## Known limitations (be aware)
+* **Logged-in downloads.** Fetchly does not copy browser cookies (by design). Downloads that need your login will be
+  refused by the server. Add those sites to the excluded list so the browser handles them.
+* **POST/form downloads** are re-requested as plain GETs and may fail; exclude the site.
+* **Media**: only direct http(s) media files are downloadable. `blob:` URLs, HLS/DASH playlists and DRM-protected
+  media are detected and explained, not downloaded. Fetchly does not bypass DRM, paywalls or access controls.
+* Chrome shows a brief "download started" flash before the extension cancels its copy.
+* Files sent by the extension use Fetchly's normal settings (connections per download, speed limit, queue).
+* Not published to any extension store; unpacked loading only.
+
+## Troubleshooting
+| Popup says | Meaning / fix |
+|---|---|
+| Host missing | Registration not done or browser not restarted. Run `scripts\register-native-host.ps1`, restart the browser. |
+| "not allowed" / forbidden | Extension ID differs from the registered one. Re-run registration with `-ExtensionId`. |
+| App not running | Start Fetchly (or send a download: it auto-starts). Check `Fetchly.exe` sits next to `Fetchly.NativeHost.exe`. |
+
+## Videos and images (v0.2.0)
+* **Page button**: hovering a video or a larger image shows "Download with Fetchly". For `blob:` players it uses the real
+  file the page loaded, if one was detected. Setting: "Show a download button over videos and images".
+* **Media detection**: the extension notes video/audio files a page loads (by response type, never by reading content) and
+  lists them in the popup, with a badge count on the toolbar icon. The list lives in session storage and is cleared on navigation.
+  Setting: "Detect video and audio files that pages load".
+* **Permissions added**: `webRequest`, `webNavigation`, and http(s) host access (needed to see responses and to place the button).
+  All of it is inert until you tick "Enable Fetchly integration". Nothing is sent anywhere except to the local Fetchly app, and only when you click.
+* **Cannot be saved**: HLS/DASH streams (`.m3u8`/`.mpd`) and DRM video. The popup says so when it sees them.
+* Reload the extension in `chrome://extensions` after updating, then reload open pages.
+
+
+## YouTube
+- Right-click a YouTube page or link: **Download ... with Fetchly** has a quality sub-menu.
+- The toolbar popup shows a YouTube section on watch pages, and the hover button over the player saves the video at the quality chosen in the extension settings.
+- The browser never sees the video data: the desktop app runs yt-dlp itself. The extension ignores `googlevideo.com` media chunks, because they are signed partial pieces.

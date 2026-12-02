@@ -1,0 +1,101 @@
+<Window Style="{StaticResource {x:Type Window}}"
+        x:Class="DownloadManager.UI.OptionsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Options" Width="560" SizeToContent="Height" MaxHeight="760" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="0">
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0"
+                Background="{DynamicResource SidebarBrush}" Padding="28,14">
+            <DockPanel>
+                <TextBlock x:Name="AboutText" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" IsCancel="True" Padding="18,0" />
+                    <Button Content="Save" IsDefault="True" Padding="26,0" Margin="0" Style="{StaticResource PrimaryButton}" Click="Save_Click" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,24,28,24">
+                <TextBlock Text="Options" Style="{StaticResource TitleText}" />
+
+                <TextBlock Text="DOWNLOADS" Style="{StaticResource SectionLabel}" Margin="0,22,0,8" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="110" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Connections per download (1-16)" VerticalAlignment="Center" Margin="0,5" />
+                    <TextBox x:Name="ConnectionsBox" Grid.Row="0" Grid.Column="1" Margin="0,5"
+                             ToolTip="More connections can speed up large files, but some servers limit or refuse them." />
+
+                    <TextBlock Grid.Row="1" Text="Simultaneous downloads (1-10)" VerticalAlignment="Center" Margin="0,5" />
+                    <TextBox x:Name="ConcurrentBox" Grid.Row="1" Grid.Column="1" Margin="0,5" ToolTip="For the Main queue." />
+
+                    <TextBlock Grid.Row="2" Text="Speed limit, KB/s (0 = unlimited)" VerticalAlignment="Center" Margin="0,5" />
+                    <TextBox x:Name="SpeedBox" Grid.Row="2" Grid.Column="1" Margin="0,5" ToolTip="Shared by all downloads together." />
+
+                    <TextBlock Grid.Row="3" Text="Automatic retries (0-20)" VerticalAlignment="Center" Margin="0,5" />
+                    <TextBox x:Name="RetriesBox" Grid.Row="3" Grid.Column="1" Margin="0,5" />
+
+                    <TextBlock Grid.Row="4" Text="First retry delay, seconds" VerticalAlignment="Center" Margin="0,5" />
+                    <TextBox x:Name="DelayBox" Grid.Row="4" Grid.Column="1" Margin="0,5"
+                             ToolTip="Doubles each time. If the server sends Retry-After, that wait is used instead." />
+                </Grid>
+                <CheckBox x:Name="AutoCategorizeBox" Margin="0,12,0,0"
+                          Content="Sort finished downloads into Video, Music, Documents folders"
+                          ToolTip="Only for downloads saved to your main save folder." />
+
+                <TextBlock Text="APPEARANCE" Style="{StaticResource SectionLabel}" Margin="0,22,0,8" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="150" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Theme" VerticalAlignment="Center" Margin="0,5" />
+                    <ComboBox x:Name="ThemeBox" Grid.Column="1" Margin="0,5" SelectedIndex="0">
+                        <ComboBoxItem Content="Match Windows" />
+                        <ComboBoxItem Content="Light" />
+                        <ComboBoxItem Content="Dark" />
+                    </ComboBox>
+                    <TextBlock Grid.Row="1" Text="Accent color" VerticalAlignment="Center" Margin="0,5" />
+                    <ComboBox x:Name="AccentBox" Grid.Row="1" Grid.Column="1" Margin="0,5" SelectedIndex="0">
+                        <ComboBoxItem Content="Terracotta" />
+                        <ComboBoxItem Content="Sage" />
+                        <ComboBoxItem Content="Forest" />
+                        <ComboBoxItem Content="Ink" />
+                        <ComboBoxItem Content="Mono" />
+                    </ComboBox>
+                </Grid>
+
+                <TextBlock Text="BEHAVIOUR" Style="{StaticResource SectionLabel}" Margin="0,22,0,8" />
+                <CheckBox x:Name="NotifyBox" Content="Notify when a download finishes or fails" Margin="0,4" />
+                <CheckBox x:Name="TrayBox" Content="Keep running in the tray when the window is closed" Margin="0,8,0,4" />
+                <CheckBox x:Name="StartupBox" Content="Start Fetchly with Windows (minimised)" Margin="0,8,0,4" />
+
+                <TextBlock Text="YOUTUBE" Style="{StaticResource SectionLabel}" Margin="0,22,0,8" />
+                <CheckBox x:Name="EmbedBox" Content="Embed title, chapters and cover art in the file" Margin="0,4"
+                          ToolTip="Makes videos and music show their title and artwork in players. Does not change the quality." />
+                <TextBlock x:Name="ToolsStatus" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,10,0,10" />
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="UpdateToolsButton" Content="Set up / update tools"
+                            ToolTip="Installs yt-dlp, ffmpeg and deno if they are missing, and updates yt-dlp (YouTube changes often)."
+                            Click="UpdateTools_Click" />
+                    <Button Content="Open log" ToolTip="Shows what happened during recent YouTube downloads (useful if one fails)."
+                            Click="OpenLog_Click" />
+                </StackPanel>
+
+                <TextBlock x:Name="ErrorText" Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Margin="0,16,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

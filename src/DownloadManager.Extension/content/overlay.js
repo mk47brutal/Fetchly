@@ -1,0 +1,148 @@
+// Fetchly page buttons: a small "Download" button that appears over videos and larger images while the
+// pointer is over them. Runs as a content script; talks only to the extension's own background worker.
+// It never reads page data beyond the element's own address, and never sends anything on its own.
+(() => {
+  if (window.__fetchlyOverlay) return;
+  window.__fetchlyOverlay = true;
+
+  const MIN_VIDEO = { w: 200, h: 120 };
+  const MIN_IMAGE = { w: 140, h: 100 };
+  let enabled = false;
+
+  function applySettings(s) { enabled = !!(s && s.enabled && s.pageButtons !== false); if (!enabled) hide(true); }
+  try {
+    chrome.storage.local.get('settings').then((r) => applySettings(r.settings)).catch(() => {});
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.settings) applySettings(changes.settings.newValue);
+    });
+  } catch { return; }
+
+  // ---- UI (closed shadow root so page styles and scripts cannot touch it) ----
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;z-index:2147483647;';
+  const root = host.attachShadow({ mode: 'closed' });
+  root.innerHTML = `
+    <style>
+      button{all:initial;position:fixed;display:none;box-sizing:border-box;cursor:pointer;
+        font:600 12px/1 "Segoe UI",system-ui,sans-serif;color:#fff;background:#2563eb;
+        padding:8px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);
+        white-space:nowrap;user-select:none}
+      button:hover{background:#1d4ed8}
+      button[data-state=ok]{background:#15803d}
+      button[data-state=bad]{background:#b91c1c}
+    </style>
+    <button type="button" part="b">Download with Fetchly</button>`;
+  const button = root.querySelector('button');
+
+  let target = null;
+  let hideTimer = 0;
+  let overButton = false;
+
+  function mount() {
+    const parent = document.fullscreenElement && document.fullscreenElement.tagName !== 'VIDEO'
+      ? document.fullscreenElement : document.documentElement;
+    try { if (host.parentNode !== parent) parent.appendChild(host); } catch { /* ignore */ }
+  }
+
+  function describe(el) {
+    if (el instanceof HTMLVideoElement) {
+      const r = el.getBoundingClientRect();
+      if (r.width < MIN_VIDEO.w || r.height < MIN_VIDEO.h) return null;
+      return { el, kind: 'video', label: 'Download video' };
+    }
+    if (el instanceof HTMLImageElement) {
+      const r = el.getBoundingClientRect();
+      if (r.width < MIN_IMAGE.w || r.height < MIN_IMAGE.h) return null;
+      const src = el.currentSrc || el.src;
+      if (!/^https?:/i.test(src)) return null;
+      return { el, kind: 'image', label: 'Download image' };
+    }
+    return null;
+  }
+
+  function sourceOf(t) {
+    const src = t.el.currentSrc || t.el.src || '';
+    return /^https?:/i.test(src) ? src : '';
+  }
+
+  function place() {
+    if (!target) return;
+    const r = target.el.getBoundingClientRect();
+    const visible = r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    if (!visible || !target.el.isConnected) { hide(true); return; }
+    button.style.display = 'block';
+    const w = button.offsetWidth || 150;
+    const left = Math.min(Math.max(8, r.right - w - 8), Math.max(8, innerWidth - w - 8));
+    const top = Math.min(Math.max(8, r.top + 8), Math.max(8, innerHeight - 40));
+    button.style.left = left + 'px';
+    button.style.top = top + 'px';
+  }
+
+  function show(t) {
+    if (!enabled) return;
+    clearTimeout(hideTimer);
+    if (!target || target.el !== t.el) {
+      target = t;
+      button.dataset.state = '';
+      button.textContent = t.label + ' with Fetchly';
+      mount();
+    }
+    place();
+  }
+
+  function hide(now) {
+    clearTimeout(hideTimer);
+    const run = () => {
+      if (overButton && !now) return;
+      target = null;
+      button.style.display = 'none';
+    };
+    if (now) run(); else hideTimer = setTimeout(run, 700);
+  }
+
+  let lastMove = 0;
+  document.addEventListener('pointermove', (e) => {
+    if (!enabled) return;
+    const now = performance.now();
+    if (now - lastMove < 80) return;
+    lastMove = now;
+
+    for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+      if (el === host) return; // pointer is on our button
+      const t = describe(el);
+      if (t) { show(t); return; }
+    }
+    if (target) hide(false);
+  }, { passive: true, capture: true });
+
+  addEventListener('scroll', () => { if (target) place(); }, { passive: true, capture: true });
+  addEventListener('resize', () => { if (target) place(); }, { passive: true });
+  document.addEventListener('fullscreenchange', () => { mount(); });
+  button.addEventListener('pointerenter', () => { overButton = true; clearTimeout(hideTimer); });
+  button.addEventListener('pointerleave', () => { overButton = false; hide(false); });
+
+  function flash(text, state) {
+    button.textContent = text;
+    button.dataset.state = state;
+    place();
+    setTimeout(() => { if (target) { button.dataset.state = ''; button.textContent = target.label + ' with Fetchly'; place(); } }, 2500);
+  }
+
+  button.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!target) return;
+    button.textContent = 'Sending...';
+    try {
+      const reply = await chrome.runtime.sendMessage({
+        type: 'fetchly-download',
+        kind: target.kind,
+        url: sourceOf(target),
+        pageUrl: location.href,
+      });
+      flash(reply?.message || (reply?.ok ? 'Sent to Fetchly' : 'Could not send'), reply?.ok ? 'ok' : 'bad');
+    } catch {
+      flash('Reload the page to use Fetchly', 'bad'); // extension was updated or reloaded
+    }
+  }, true);
+})();

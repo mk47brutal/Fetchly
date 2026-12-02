@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Fetchly</AssemblyName>
+    <RootNamespace>DownloadManager.UI</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Product>Fetchly</Product>
+    <Version>1.2.0</Version>
+    <Company>Fetchly</Company>
+    <Authors>Fetchly</Authors>
+    <Copyright>Copyright © 2026 Fetchly</Copyright>
+    <Description>Fetchly download manager</Description>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\Fonts\*.otf" />
+    <None Include="Assets\Fonts\Inter-LICENSE.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DownloadManager.Core\DownloadManager.Core.csproj" />
+    <ProjectReference Include="..\DownloadManager.Networking\DownloadManager.Networking.csproj" />
+    <ProjectReference Include="..\DownloadManager.Storage\DownloadManager.Storage.csproj" />
+  </ItemGroup>
+</Project>

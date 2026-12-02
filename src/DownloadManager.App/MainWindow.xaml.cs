@@ -1,0 +1,572 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Shell;
+using System.Windows.Threading;
+using DownloadManager.Core;
+using DownloadManager.Networking;
+
+namespace DownloadManager.UI;
+
+public partial class MainWindow : Window
+{
+    private static readonly HashSet<string> RiskyExtensions = new(StringComparer.OrdinalIgnoreCase)
+        { ".exe", ".msi", ".bat", ".cmd", ".ps1", ".scr", ".com", ".vbs", ".js", ".jar", ".lnk" };
+
+    private static DownloadManagerService Manager => App.Manager;
+
+    private readonly ObservableCollection<DownloadRow> _rows = new();
+    private readonly Dictionary<Guid, DownloadRow> _byId = new();
+    private readonly ICollectionView? _view;
+    private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private string _statusFilter = "All";
+    private string? _busyText;
+    private bool _finishArmed;
+    private bool _finishSawCompletion;
+    private const int PlaylistLimit = 200;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        VersionText.Text = "Version " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
+
+        foreach (var item in Manager.Items) AddRow(item);
+        _view = CollectionViewSource.GetDefaultView(_rows);
+        _view.Filter = FilterRow;
+        DownloadsGrid.ItemsSource = _view;
+
+        Manager.Changed += OnManagerChanged;
+        Manager.Removed += OnManagerRemoved;
+        _statusTimer.Tick += (_, _) => UpdateStatus();
+        _statusTimer.Start();
+        NavAll.IsChecked = true;
+        RefreshSaveTo();
+        UpdateStatus();
+
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized && App.Settings.Current.MinimizeToTray && !App.IsExiting)
+            {
+                Hide();
+                App.Tray?.ShowHiddenHint();
+            }
+        };
+
+        Closing += (_, e) =>
+        {
+            // Closing the window keeps downloads running in the tray; Exit in the tray menu really quits.
+            if (!App.IsExiting && App.Settings.Current.MinimizeToTray)
+            {
+                e.Cancel = true;
+                Hide();
+                App.Tray?.ShowHiddenHint();
+            }
+        };
+
+        Closed += (_, _) =>
+        {
+            _statusTimer.Stop();
+            Manager.Changed -= OnManagerChanged;
+            Manager.Removed -= OnManagerRemoved;
+        };
+    }
+
+    // ---------------- manager events (background threads) ----------------
+
+    private void OnManagerChanged(object? sender, DownloadChangedEventArgs e) =>
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (!_byId.TryGetValue(e.Item.Id, out var row)) row = AddRow(e.Item);
+            row.Refresh();
+            CheckFinishAction(e.Item);
+        });
+
+    private void OnManagerRemoved(object? sender, Guid id) =>
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (_byId.Remove(id, out var row)) _rows.Remove(row);
+        });
+
+    private DownloadRow AddRow(DownloadItem item)
+    {
+        var row = new DownloadRow(item);
+        _byId[item.Id] = row;
+        _rows.Add(row);
+        return row;
+    }
+
+    private void UpdateStatus()
+    {
+        var items = Manager.Items.ToList();
+        var active = items.Where(i => i.Status == DownloadStatus.Downloading).ToList();
+        var speed = active.Sum(i => i.BytesPerSecond);
+
+        CountAll.Text = Count(items.Count);
+        CountDownloading.Text = Count(active.Count);
+        CountQueued.Text = Count(items.Count(i => i.Status == DownloadStatus.Queued));
+        CountPaused.Text = Count(items.Count(i => i.Status == DownloadStatus.Paused));
+        CountCompleted.Text = Count(items.Count(i => i.Status == DownloadStatus.Completed));
+        CountFailed.Text = Count(items.Count(i => i.Status == DownloadStatus.Failed));
+
+        StatusText.Text = _busyText ?? (active.Count > 0
+            ? $"{active.Count} downloading  \u00B7  {DownloadRow.FormatBytes((long)speed)}/s"
+            : "Idle");
+
+        // Taskbar progress and window title give a glance without opening the window.
+        var known = active.Where(i => i.TotalBytes > 0).ToList();
+        if (known.Count > 0)
+        {
+            TaskbarInfo.ProgressState = TaskbarItemProgressState.Normal;
+            TaskbarInfo.ProgressValue = Math.Clamp(
+                known.Sum(i => (double)i.DownloadedBytes) / known.Sum(i => (double)i.TotalBytes), 0, 1);
+        }
+        else
+        {
+            TaskbarInfo.ProgressState = active.Count > 0 ? TaskbarItemProgressState.Indeterminate : TaskbarItemProgressState.None;
+        }
+        Title = active.Count > 0 ? $"Fetchly - {DownloadRow.FormatBytes((long)speed)}/s" : "Fetchly";
+
+        var visible = _view?.Cast<object>().Count() ?? 0;
+        ViewCount.Text = visible == 1 ? "1 item" : $"{visible} items";
+        EmptyState.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyTitle.Text = _rows.Count == 0 ? "No downloads yet" : "Nothing matches";
+        EmptyHint.Text = _rows.Count == 0
+            ? "Paste a link above, or drop one onto this window."
+            : "Try another view, file type or search.";
+    }
+
+    private static string Count(int n) => n > 0 ? n.ToString() : "";
+
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.RadioButton { Tag: string tag }) return;
+        _statusFilter = tag;
+        if (ViewTitle is null) return; // still loading
+        ViewTitle.Text = tag == "All" ? "All downloads" : tag;
+        _view?.Refresh();
+        UpdateStatus();
+    }
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // Responsive: icon-only sidebar on narrow windows, fewer columns on medium ones.
+        SidebarColumn.Width = new GridLength(ActualWidth < 980 ? 72 : 232);
+        var narrow = ActualWidth < 1120;
+        SetColumnVisible(2, !narrow); // Type
+        SetColumnVisible(3, !narrow); // Queue
+        SetColumnVisible(5, !narrow); // Done
+    }
+
+    private void SetColumnVisible(int index, bool visible)
+    {
+        if (index < DownloadsGrid.Columns.Count)
+            DownloadsGrid.Columns[index].Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------------- adding ----------------
+
+    private async void Add_Click(object sender, RoutedEventArgs e) => await AddUrlsAsync(UrlBox.Text);
+
+    private async void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.UnicodeText))
+            await AddUrlsAsync(e.Data.GetData(DataFormats.UnicodeText) as string);
+    }
+
+    private async Task AddUrlsAsync(string? text)
+    {
+        var urls = (text ?? "").Split(new[] { '\r', '\n', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (urls.Length == 0) return;
+
+        // YouTube links need a quality choice (asked once for the whole batch).
+        string? mediaFormat = null;
+        var wholePlaylist = false;
+        var youtube = urls.Where(u => VideoSites.IsVideoPage(u) || IsPlaylistOnly(u)).ToList();
+        if (youtube.Count > 0)
+        {
+            var offerPlaylist = youtube.Any(u => VideoSites.IsVideoPage(u) && HasPlaylist(u));
+            var hasPlaylistLink = youtube.Any(IsPlaylistOnly);
+            var dialog = new VideoOptionsWindow(youtube.Count, App.Tools.AreInstalled, offerPlaylist, hasPlaylistLink) { Owner = IsVisible ? this : null };
+            if (dialog.ShowDialog() != true) return;
+            mediaFormat = dialog.SelectedFormat;
+            wholePlaylist = dialog.IncludePlaylist;
+        }
+
+        var errors = new List<string>();
+        foreach (var url in urls)
+        {
+            try
+            {
+                if (IsPlaylistOnly(url) || (wholePlaylist && VideoSites.IsVideoPage(url) && HasPlaylist(url)))
+                    await AddPlaylistAsync(url, mediaFormat!, errors);
+                else
+                    await Manager.AddAsync(url, mediaFormat: VideoSites.IsVideoPage(url) ? mediaFormat : null);
+            }
+            catch (Exception ex) { errors.Add($"{url}\n   {ex.Message}"); }
+        }
+
+        if (errors.Count == 0) UrlBox.Clear();
+        else MessageBox.Show(this, "Some links could not be added:\n\n" + string.Join("\n\n", errors),
+            "Fetchly", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private static bool IsPlaylistOnly(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && VideoSites.IsPlaylistOnly(uri);
+
+    private static bool HasPlaylist(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && VideoSites.TryGetPlaylistId(uri, out _);
+
+    private async Task AddPlaylistAsync(string url, string mediaFormat, List<string> errors)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !VideoSites.TryGetPlaylistId(uri, out var playlistId))
+        {
+            errors.Add($"{url}\n   Not a playlist link.");
+            return;
+        }
+
+        IReadOnlyList<string> ids;
+        _busyText = "Reading playlist...";
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            var status = new Progress<string>(text => _busyText = text);
+            ids = await new PlaylistReader(App.Tools).GetVideoIdsAsync(playlistId, PlaylistLimit, status, CancellationToken.None);
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+            _busyText = null;
+        }
+
+        if (ids.Count == 0) { errors.Add($"{url}\n   No videos were found in this playlist."); return; }
+        if (ids.Count > 25 && MessageBox.Show(this,
+                $"This playlist has {ids.Count}{(ids.Count >= PlaylistLimit ? "+" : "")} videos. Add them all?",
+                "Fetchly", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        foreach (var id in ids)
+        {
+            try { await Manager.AddAsync(VideoSites.CanonicalUrl(id), mediaFormat: mediaFormat); }
+            catch (Exception ex) { errors.Add($"{id}\n   {ex.Message}"); }
+        }
+    }
+
+    /// <summary>Adds links from elsewhere in the app (for example the tray).</summary>
+    public Task AddLinksAsync(IReadOnlyList<string> links) => AddUrlsAsync(string.Join("\n", links));
+
+    // Ctrl+V anywhere outside a text box adds the links on the clipboard.
+    private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.V || Keyboard.Modifiers != ModifierKeys.Control) return;
+        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+
+        string text;
+        try
+        {
+            if (!Clipboard.ContainsText()) return;
+            text = Clipboard.GetText();
+        }
+        catch (Exception) { return; } // the clipboard can be busy
+
+        var links = LinkExtractor.Find(text);
+        if (links.Count == 0) return;
+        e.Handled = true;
+        await AddUrlsAsync(string.Join("\n", links));
+    }
+
+    // ---------------- when everything has finished ----------------
+
+    private void FinishBox_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.ComboBox box) return;
+        _finishArmed = box.SelectedIndex > 0;
+        _finishSawCompletion = false;
+    }
+
+    private void CheckFinishAction(DownloadItem changed)
+    {
+        if (!_finishArmed) return;
+        if (changed.Status == DownloadStatus.Completed) _finishSawCompletion = true;
+        if (!_finishSawCompletion) return;
+        if (Manager.Items.Any(i => i.Status is DownloadStatus.Queued or DownloadStatus.Downloading)) return;
+
+        var action = FinishBox.SelectedIndex;
+        FinishBox.SelectedIndex = 0; // one-shot: back to "Do nothing"
+        _ = RunFinishActionAsync(action);
+    }
+
+    private async Task RunFinishActionAsync(int action)
+    {
+        var what = action switch { 1 => "Fetchly will close", 2 => "Windows will go to sleep", _ => "Windows will shut down" };
+        var dialog = new FinishActionWindow(what, 30);
+        if (IsVisible) dialog.Owner = this;
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            switch (action)
+            {
+                case 1:
+                    App.ExitApp();
+                    break;
+                case 2:
+                    System.Windows.Forms.Application.SetSuspendState(System.Windows.Forms.PowerState.Suspend, false, false);
+                    break;
+                default:
+                    Process.Start(new ProcessStartInfo("shutdown", "/s /t 5 /c \"Fetchly finished all downloads\"")
+                        { UseShellExecute = false, CreateNoWindow = true });
+                    break;
+            }
+        }
+        catch (Exception ex) { Info("Could not complete the action: " + ex.Message); }
+        await Task.CompletedTask;
+    }
+
+    // ---------------- toolbar / menu actions ----------------
+
+    private IReadOnlyList<DownloadItem> Selected() =>
+        DownloadsGrid.SelectedItems.OfType<DownloadRow>().Select(r => r.Item).ToList();
+
+    private async Task ForSelectedAsync(Func<DownloadItem, Task> action)
+    {
+        foreach (var item in Selected())
+        {
+            try { await action(item); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private async void Resume_Click(object sender, RoutedEventArgs e) =>
+        await ForSelectedAsync(i => i.Status is DownloadStatus.Completed or DownloadStatus.Downloading
+            ? Task.CompletedTask : Manager.StartAsync(i.Id));
+
+    private async void Pause_Click(object sender, RoutedEventArgs e) =>
+        await ForSelectedAsync(i => Manager.PauseAsync(i.Id));
+
+    private async void Stop_Click(object sender, RoutedEventArgs e) =>
+        await ForSelectedAsync(i => Manager.CancelAsync(i.Id));
+
+    private async void Restart_Click(object sender, RoutedEventArgs e) =>
+        await ForSelectedAsync(i => i.Status == DownloadStatus.Completed ? Task.CompletedTask : Manager.RestartAsync(i.Id));
+
+    private async void Delete_Click(object sender, RoutedEventArgs e) => await DeleteSelectedAsync();
+
+    private async Task DeleteSelectedAsync()
+    {
+        var items = Selected();
+        if (items.Count == 0) return;
+
+        var hasCompleted = items.Any(i => i.Status == DownloadStatus.Completed);
+        var answer = hasCompleted
+            ? MessageBox.Show(this, "Also delete the downloaded file(s) from disk?\n\nYes = delete files too\nNo = remove from list only",
+                "Delete", MessageBoxButton.YesNoCancel, MessageBoxImage.Question)
+            : MessageBox.Show(this, $"Remove {items.Count} download(s) and any partial data?",
+                "Delete", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+        if (answer is MessageBoxResult.Cancel or MessageBoxResult.None) return;
+
+        var deleteFiles = answer == MessageBoxResult.Yes;
+        foreach (var item in items)
+        {
+            try { await Manager.DeleteAsync(item.Id, deleteFiles); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private void OpenFile_Click(object sender, RoutedEventArgs e) => OpenSelectedFile();
+
+    private void Grid_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d && ItemsControlHit(d)) OpenSelectedFile();
+    }
+
+    private static bool ItemsControlHit(DependencyObject d)
+    {
+        for (var cur = d; cur is not null; cur = System.Windows.Media.VisualTreeHelper.GetParent(cur))
+            if (cur is System.Windows.Controls.DataGridRow) return true;
+        return false;
+    }
+
+    private void Grid_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete) { e.Handled = true; _ = DeleteSelectedAsync(); }
+    }
+
+    private void OpenSelectedFile()
+    {
+        var item = Selected().FirstOrDefault(i => i.Status == DownloadStatus.Completed);
+        if (item is null) { Info("Only completed downloads can be opened."); return; }
+        if (!File.Exists(item.FinalPath)) { Info("The file no longer exists:\n" + item.FinalPath); return; }
+
+        if (RiskyExtensions.Contains(Path.GetExtension(item.FinalPath)))
+        {
+            var answer = MessageBox.Show(this,
+                "This is a program or script file. Fetchly does not scan downloads for malware.\n\n" +
+                "Tip: right-click the file in Explorer and choose \"Scan with Microsoft Defender\" before running it.\n\n" +
+                "Open it anyway?",
+                "Security warning", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+
+        try { Process.Start(new ProcessStartInfo(item.FinalPath) { UseShellExecute = true }); }
+        catch (Exception ex) { Info(ex.Message); }
+    }
+
+    private void OpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var item = Selected().FirstOrDefault();
+        var dir = item?.DestinationDirectory ?? App.Manager.Items.FirstOrDefault()?.DestinationDirectory;
+        if (dir is null) { Info("Select a download first."); return; }
+
+        try
+        {
+            if (item is not null && item.Status == DownloadStatus.Completed && File.Exists(item.FinalPath))
+                Process.Start("explorer.exe", $"/select,\"{item.FinalPath}\"");
+            else
+            {
+                Directory.CreateDirectory(dir);
+                Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex) { Info(ex.Message); }
+    }
+
+    private void CopyUrl_Click(object sender, RoutedEventArgs e)
+    {
+        var urls = Selected().Select(i => i.Url).ToList();
+        if (urls.Count == 0) return;
+        try { Clipboard.SetText(string.Join(Environment.NewLine, urls)); }
+        catch (Exception ex) { Info("Could not access the clipboard: " + ex.Message); }
+    }
+
+    // ---------------- SHA-256 ----------------
+
+    private DownloadItem? SelectedCompletedFile()
+    {
+        var item = Selected().FirstOrDefault(i => i.Status == DownloadStatus.Completed);
+        if (item is null) { Info("Select a completed download first."); return null; }
+        if (!File.Exists(item.FinalPath)) { Info("The file no longer exists:\n" + item.FinalPath); return null; }
+        return item;
+    }
+
+    private async Task<string?> HashAsync(DownloadItem item)
+    {
+        var previous = StatusText.Text;
+        StatusText.Text = $"Calculating SHA-256 of {item.FileName}...";
+        try { return await Checksum.ComputeSha256Async(item.FinalPath); }
+        catch (Exception ex) { Info("Could not read the file: " + ex.Message); return null; }
+        finally { StatusText.Text = previous; }
+    }
+
+    private async void Sha256Copy_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCompletedFile() is not { } item) return;
+        if (await HashAsync(item) is not { } hash) return;
+        try { Clipboard.SetText(hash); Info($"SHA-256 copied to the clipboard:\n\n{hash}"); }
+        catch (Exception ex) { Info($"SHA-256:\n\n{hash}\n\n(Could not copy: {ex.Message})"); }
+    }
+
+    private async void Sha256Verify_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCompletedFile() is not { } item) return;
+
+        string? clip = null;
+        try { clip = Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch { /* clipboard busy */ }
+        var expected = Checksum.ExtractSha256(clip);
+        if (expected is null)
+        {
+            Info("Copy the file's published SHA-256 first (64 hex characters), then try again.");
+            return;
+        }
+
+        if (await HashAsync(item) is not { } actual) return;
+        if (string.Equals(actual, expected, StringComparison.Ordinal))
+            MessageBox.Show(this, $"The checksum matches.\n\n{item.FileName}\n{actual}", "SHA-256 verified",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        else
+            MessageBox.Show(this, $"The checksum does NOT match. The file may be corrupt or altered.\n\nExpected:\n{expected}\n\nActual:\n{actual}",
+                "SHA-256 mismatch", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    // ---------------- search ----------------
+
+    private void Search_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e) => _view?.Refresh();
+
+    private void Filter_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => _view?.Refresh();
+
+    private bool FilterRow(object o)
+    {
+        if (o is not DownloadRow r) return false;
+
+        if (_statusFilter != "All" &&
+            !string.Equals(r.Item.Status.ToString(), _statusFilter, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var type = (CategoryFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content as string;
+        if (type is not null and not "All types" &&
+            !string.Equals(r.Category, type, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var q = SearchBox.Text?.Trim();
+        return string.IsNullOrEmpty(q) ||
+               r.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               r.Item.Url.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ---------------- save folder ----------------
+
+    private void RefreshSaveTo()
+    {
+        SaveToText.Text = App.Settings.DownloadDirectory;
+        SaveToText.ToolTip = App.Settings.DownloadDirectory;
+    }
+
+    private async void ChangeFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Choose where new downloads are saved",
+            InitialDirectory = Directory.Exists(App.Settings.DownloadDirectory) ? App.Settings.DownloadDirectory : "",
+        };
+        if (dialog.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dialog.FolderName)) return;
+
+        try
+        {
+            var settings = App.Settings.Current.Normalized();
+            settings.DownloadFolder = dialog.FolderName;
+            await App.Settings.SaveAsync(settings);
+            RefreshSaveTo();
+        }
+        catch (Exception ex) { Info("Could not change the folder: " + ex.Message); }
+    }
+
+    // ---------------- queues, scheduler, options ----------------
+
+    private void Options_Click(object sender, RoutedEventArgs e) => new OptionsWindow { Owner = this }.ShowDialog();
+
+    private void Scheduler_Click(object sender, RoutedEventArgs e) => new SchedulerWindow { Owner = this }.ShowDialog();
+
+    private void MoveMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        MoveMenu.Items.Clear();
+        foreach (var queue in Manager.Queues)
+        {
+            var name = queue.Name;
+            var entry = new System.Windows.Controls.MenuItem { Header = name };
+            entry.Click += async (_, _) => await ForSelectedAsync(i => Manager.MoveToQueueAsync(i.Id, name));
+            MoveMenu.Items.Add(entry);
+        }
+    }
+
+    private void Info(string message) =>
+        MessageBox.Show(this, message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Information);
+}

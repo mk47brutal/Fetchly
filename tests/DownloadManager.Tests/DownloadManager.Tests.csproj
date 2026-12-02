@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DownloadManager.Core\DownloadManager.Core.csproj" />
+    <ProjectReference Include="..\..\src\DownloadManager.Networking\DownloadManager.Networking.csproj" />
+    <ProjectReference Include="..\..\src\DownloadManager.Storage\DownloadManager.Storage.csproj" />
+    <ProjectReference Include="..\..\src\DownloadManager.NativeHost\DownloadManager.NativeHost.csproj" />
+  </ItemGroup>
+  <!-- Safety net: WPF app files (and their generated *.g.cs) can never be compiled into the test project,
+       even if they get copied into this folder by mistake. -->
+  <ItemGroup>
+    <Compile Remove="TrayService.cs;Theme.cs;FinishActionWindow.cs;DownloadRow.cs;App.xaml.cs;MainWindow*.cs;OptionsWindow*.cs;SchedulerWindow*.cs;VideoOptionsWindow*.cs;*.g.cs;*.g.i.cs" />
+  </ItemGroup>
+</Project>

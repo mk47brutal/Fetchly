@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fetchly</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 380px; padding: 14px; }
+    ul#media button { padding: 3px 10px; }
+    ul#media li { display: flex; align-items: center; gap: 8px; }
+    ul#media .info { flex: 1; min-width: 0; }
+    ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+    li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+    li .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li .meta { color: var(--muted); font-size: 12px; }
+    li button { padding: 1px 8px; font-size: 12px; }
+    progress { width: 100%; height: 6px; }
+    #msg { min-height: 18px; margin-top: 6px; }
+    footer { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header class="row between">
+    <h1>Fetchly</h1>
+    <span id="conn" class="pill">Checking...</span>
+  </header>
+
+  <p id="hint" class="muted" hidden></p>
+
+  <label class="row" style="margin:10px 0">
+    <input type="checkbox" id="enabled">
+    <span>Enable browser integration</span>
+  </label>
+
+  <form id="addForm" class="row">
+    <input id="url" type="url" placeholder="Paste a link to download" required aria-label="Download URL">
+    <button class="primary" type="submit">Add</button>
+  </form>
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <section id="ytSection" hidden>
+    <h2>YouTube video on this page</h2>
+    <div class="row">
+      <select id="ytFormat" aria-label="Quality"></select>
+      <button id="ytGo" class="primary" type="button">Download</button>
+    </div>
+  </section>
+
+  <section id="mediaSection" hidden>
+    <h2>Media on this page</h2>
+    <ul id="media"></ul>
+    <p id="mediaNote" class="muted" hidden></p>
+  </section>
+
+  <h2>Recent downloads</h2>
+  <ul id="recent"><li class="muted">Not connected.</li></ul>
+
+  <footer class="row between">
+    <button id="openFolder" type="button">Open downloads folder</button>
+    <a href="#" id="options">Settings</a>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

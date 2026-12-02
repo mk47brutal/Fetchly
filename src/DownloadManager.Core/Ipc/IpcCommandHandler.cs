@@ -1,0 +1,145 @@
+using DownloadManager.Core;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace DownloadManager.Core.Ipc;
+
+/// <summary>Executes validated protocol commands against the real download manager.</summary>
+public sealed class IpcCommandHandler
+{
+    private readonly DownloadManagerService _manager;
+    private readonly DownloadManagerOptions _options;
+    private readonly Func<string, Task>? _openFolder;
+    private readonly string _appVersion;
+    private readonly ILogger _log;
+
+    public IpcCommandHandler(
+        DownloadManagerService manager,
+        DownloadManagerOptions options,
+        Func<string, Task>? openFolder = null,
+        string appVersion = "1.2.0",
+        ILogger? logger = null)
+    {
+        _manager = manager;
+        _options = options;
+        _openFolder = openFolder;
+        _appVersion = appVersion;
+        _log = logger ?? NullLogger.Instance;
+    }
+
+    public async Task<byte[]> HandleAsync(byte[] requestBytes, CancellationToken ct = default)
+    {
+        if (!IpcParser.TryParse(requestBytes, out var request, out var parseError, out var id))
+            return IpcResponse.Fail(id, parseError).ToBytes();
+
+        try
+        {
+            return (await DispatchAsync(request, ct).ConfigureAwait(false)).ToBytes();
+        }
+        catch (KeyNotFoundException)
+        {
+            return IpcResponse.Fail(request.Id, "not_found", "No such download.").ToBytes();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return IpcResponse.Fail(request.Id, "invalid_state", ex.Message).ToBytes();
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "IPC command {Command} failed", request.Command);
+            return IpcResponse.Fail(request.Id, "internal_error", "The command failed.").ToBytes();
+        }
+    }
+
+    private async Task<IpcResponse> DispatchAsync(IpcRequest req, CancellationToken ct)
+    {
+        switch (req.Command)
+        {
+            case "ping":
+                return IpcResponse.Success(req.Id, new { pong = true, app = "Fetchly", appVersion = _appVersion, protocol = IpcProtocol.Version });
+
+            case "get_status":
+            {
+                var items = _manager.Items;
+                return IpcResponse.Success(req.Id, new
+                {
+                    active = items.Count(i => i.Status == DownloadStatus.Downloading),
+                    queued = items.Count(i => i.Status == DownloadStatus.Queued),
+                    paused = items.Count(i => i.Status == DownloadStatus.Paused),
+                    failed = items.Count(i => i.Status == DownloadStatus.Failed),
+                    completed = items.Count(i => i.Status == DownloadStatus.Completed),
+                    total = items.Count,
+                    bytesPerSecond = (long)items.Where(i => i.Status == DownloadStatus.Downloading).Sum(i => i.BytesPerSecond),
+                });
+            }
+
+            case "add_download":
+            {
+                if (!IpcParser.TryGetAddDownload(req.Payload, out var add, out var err))
+                    return IpcResponse.Fail(req.Id, err);
+
+                // Prevent duplicates: the same URL already waiting or transferring is reused, not queued twice.
+                var url = VideoSites.TryGetVideoId(add.Url, out var videoId)
+                    ? VideoSites.CanonicalUrl(videoId)
+                    : add.Url.AbsoluteUri;
+                var existing = _manager.Items.FirstOrDefault(i =>
+                    i.Status is DownloadStatus.Queued or DownloadStatus.Downloading or DownloadStatus.Paused &&
+                    string.Equals(i.Url, url, StringComparison.Ordinal));
+                if (existing is not null)
+                    return IpcResponse.Success(req.Id, Describe(existing, duplicate: true));
+
+                var item = await _manager.AddAsync(url, fileName: add.FileName, referrer: add.Referrer, mediaFormat: add.Media, ct: ct).ConfigureAwait(false);
+                _log.LogInformation("Accepted download {Id} from {Source} ({Url})", item.Id, add.Source, UrlValidator.Redact(url));
+                return IpcResponse.Success(req.Id, Describe(item, duplicate: false));
+            }
+
+            case "pause_download":
+            case "resume_download":
+            case "cancel_download":
+            {
+                if (!IpcParser.TryGetId(req.Payload, out var id, out var err))
+                    return IpcResponse.Fail(req.Id, err);
+
+                switch (req.Command)
+                {
+                    case "pause_download": await _manager.PauseAsync(id.Value).ConfigureAwait(false); break;
+                    case "cancel_download": await _manager.CancelAsync(id.Value).ConfigureAwait(false); break;
+                    default: await _manager.StartAsync(id.Value, ct).ConfigureAwait(false); break;
+                }
+                return IpcResponse.Success(req.Id, Describe(_manager.Get(id.Value), duplicate: false));
+            }
+
+            case "get_recent_downloads":
+            {
+                var limit = IpcParser.GetLimit(req.Payload);
+                var recent = _manager.Items.OrderByDescending(i => i.CreatedAt).Take(limit)
+                    .Select(i => Describe(i, duplicate: false)).ToList();
+                return IpcResponse.Success(req.Id, new { downloads = recent });
+            }
+
+            case "open_downloads_folder":
+                if (_openFolder is null)
+                    return IpcResponse.Fail(req.Id, "not_supported", "Opening folders is not available.");
+                await _openFolder(_options.DefaultDirectory).ConfigureAwait(false);
+                return IpcResponse.Success(req.Id);
+
+            default:
+                return IpcResponse.Fail(req.Id, "unknown_command", "Unknown command.");
+        }
+    }
+
+    // Never includes the URL: it may carry signed tokens.
+    private static object Describe(DownloadItem i, bool duplicate) => new
+    {
+        id = i.Id.ToString("D"),
+        fileName = i.FileName,
+        status = i.Status.ToString().ToLowerInvariant(),
+        totalBytes = i.TotalBytes,
+        downloadedBytes = i.DownloadedBytes,
+        percent = i.Percent,
+        bytesPerSecond = (long)i.BytesPerSecond,
+        error = i.ErrorMessage,
+        media = i.MediaFormat,
+        duplicate,
+    };
+}
