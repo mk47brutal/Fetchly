@@ -76,6 +76,18 @@ section h2{color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.2)}section>p{color:#b5a
 footer{border-top-color:#2b2035;color:#8f8297}footer a:hover{color:#c4a2e5}
 .toast{background:#21152b;border-color:#73508d;color:#fff}.modal{background:rgba(4,2,7,.78)}.modal-card{background:#17101f;border-color:#67477d}.modal-card h3{color:#fff}.modal-card p{color:#aaa0b0}.modal-card input{border-color:#493451;background:#0e0914;color:#fff}.modal-card input::placeholder{color:#786d80}.modal-card input:focus{border-color:#9566ba;box-shadow:0 0 0 3px rgba(149,102,186,.12)}
 @media(max-width:600px){.hero p{font-size:16px}.contenthead{gap:10px}.filetop{font-size:10px}.meta{font-size:8px}}
+
+/* trial + streak experience */
+.trial-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:10px;margin-top:27px}
+.trial-card,.streak-card{border:1px solid #493254;border-radius:12px;background:linear-gradient(145deg,#1d1228,#120b18);padding:26px;box-shadow:0 18px 55px rgba(0,0,0,.24)}
+.trial-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.trial-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #704b89;background:#241532;color:#d5b9ff;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.trial-days{font-size:48px;line-height:1;font-weight:900;letter-spacing:-.06em;color:#fff;margin-top:14px}.trial-days span{font-size:14px;letter-spacing:0;color:#a99eaf;font-weight:700}
+.trial-copy{color:#b7acbe;max-width:560px;margin:10px 0 0}
+.streak-head{display:flex;justify-content:space-between;align-items:center;gap:15px}.streak-count{font-size:28px;font-weight:900;color:#c69cff}.streak-label{font-size:11px;color:#a99eaf}
+.streak-track{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:20px}.milestone{border:1px solid #3d2b49;border-radius:8px;padding:10px 7px;text-align:center;background:#17101f;transition:.2s}.milestone b{display:block;color:#fff;font-size:12px}.milestone span{display:block;color:#8f8497;font-size:9px;margin-top:3px}.milestone.earned{border-color:#8054a2;background:#241531;box-shadow:0 0 18px rgba(138,83,193,.1)}.milestone.earned span{color:#c39cff}.streak-note{margin:15px 0 0;color:#9f94a8;font-size:11px}
+@media(max-width:850px){.trial-wrap{grid-template-columns:1fr}.streak-track{grid-template-columns:repeat(3,1fr)}}
+
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Fetchly","applicationCategory":"DownloadManager","operatingSystem":"Windows","description":"Free Windows download manager with multi-connection downloads, pause and resume, queues, scheduling, retries and browser integration.","url":"https://mk47brutal.github.io/Fetchly/","downloadUrl":"https://github.com/mk47brutal/Fetchly/releases/latest"}
@@ -85,7 +97,7 @@ footer{border-top-color:#2b2035;color:#8f8297}footer a:hover{color:#c4a2e5}
 <div class="intro-squares" aria-hidden="true"><i class="sq"></i><i class="sq"></i><i class="sq"></i><i class="sq"></i></div>
 <header class="wrap nav">
 <a class="brand" href="#"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 5h12M6 11h8M6 17h12" stroke="#b78aff" stroke-width="2.2" stroke-linecap="round"/><path d="M15 8l4 4-4 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Fetchly</a>
-<nav class="navlinks"><a href="#features">Features</a><a href="#playground">Explore</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Fetchly">GitHub</a><a class="nav-cta" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download</a></nav>
+<nav class="navlinks"><a href="#features">Features</a><a href="#playground">Explore</a><a href="#trial">Trial</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Fetchly">GitHub</a><a class="nav-cta" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download</a></nav>
 </header>
 
 <main>
@@ -96,7 +108,7 @@ footer{border-top-color:#2b2035;color:#8f8297}footer a:hover{color:#c4a2e5}
 <h1>Downloads,<br><span>under your control.</span></h1>
 <p>Fetchly is a fast, focused Windows download manager built for people who want more control over large downloads without a noisy interface.</p>
 <div class="actions"><a class="btn primary" href="https://github.com/mk47brutal/Fetchly/releases/latest">Download Fetchly</a><a class="btn secondary" href="#playground">Explore the interface</a></div>
-<div class="note">Windows x64 · No account required · Open source</div>
+<div class="note">Windows x64 · 49-day trial · Open source</div>
 </div>
 <div class="demo" id="demo">
 <div class="titlebar"><span class="traffic"><i></i><i></i><i></i></span> Fetchly · Downloads</div>
@@ -136,6 +148,27 @@ footer{border-top-color:#2b2035;color:#8f8297}footer a:hover{color:#c4a2e5}
 <div class="tabpane" id="tab-schedule"><div class="scheduler"><div class="day"><b>Mon</b><div class="slot"></div></div><div class="day"><b>Tue</b></div><div class="day active"><b>Wed</b><div class="slot"></div><div class="slot"></div></div><div class="day"><b>Thu</b></div><div class="day"><b>Fri</b><div class="slot"></div></div><div class="day"><b>Sat</b></div><div class="day"><b>Sun</b></div></div></div>
 </div></div></section>
 
+
+<section id="trial" class="wrap reveal"><div class="section-label">Try Fetchly</div><h2>A generous trial that rewards consistency.</h2><p>Start with 49 days. Keep a daily streak during the trial and unlock extra time at meaningful milestones.</p>
+<div class="trial-wrap">
+<div class="trial-card">
+  <div class="trial-top"><div><div class="trial-badge">✦ 49-day trial</div><div class="trial-days">49 <span>days to start</span></div></div><div class="section-label">No account required</div></div>
+  <p class="trial-copy">The trial starts when Fetchly is first used. Streak rewards are earned once per milestone, so consistent use can extend your time without turning the system into an endless daily check-in loop.</p>
+</div>
+<div class="streak-card">
+  <div class="streak-head"><div><div class="section-label">Reward streak</div><h3 style="margin:4px 0 0">Keep the run alive.</h3></div><div class="streak-count" id="streakCount">1 <span class="streak-label">day</span></div></div>
+  <div class="streak-track">
+    <div class="milestone earned"><b>3</b><span>+1 day</span></div>
+    <div class="milestone"><b>7</b><span>+2 days</span></div>
+    <div class="milestone"><b>14</b><span>+3 days</span></div>
+    <div class="milestone"><b>21</b><span>+5 days</span></div>
+    <div class="milestone"><b>30</b><span>+7 days</span></div>
+    <div class="milestone"><b>45</b><span>+10 days</span></div>
+  </div>
+  <p class="streak-note">Maximum milestone rewards shown here add 28 bonus days, taking the 49-day base trial up to 77 days.</p>
+</div>
+</div></section>
+
 <section id="how" class="wrap reveal"><div class="section-label">How it works</div><h2>Three steps. Then let it run.</h2><div class="steps">
 <div class="step"><div class="num">01 / INSTALL</div><h3>Install Fetchly</h3><p>Grab the current Windows release and launch the desktop app.</p></div>
 <div class="step"><div class="num">02 / CONNECT</div><h3>Connect your browser</h3><p>Use the Browser section to set up supported Edge, Chrome or Brave integration.</p></div>
@@ -169,6 +202,13 @@ $$(".tab").forEach(btn=>btn.onclick=()=>{$$(".tab").forEach(x=>x.classList.remov
 const modal=$("#modal");$("#addUrl").onclick=()=>{modal.classList.add("open");setTimeout(()=>$("#urlInput").focus(),50)};$("#closeModal").onclick=()=>modal.classList.remove("open");modal.onclick=e=>{if(e.target===modal)modal.classList.remove("open")};$("#addDemo").onclick=()=>{const val=$("#urlInput").value.trim();modal.classList.remove("open");toast(val?"Added to preview queue":"Paste a URL to add a demo download");$("#urlInput").value=""};
 const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("visible")}),{threshold:.12});$$(".reveal").forEach(e=>observer.observe(e));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")modal.classList.remove("open")});
+
+const trialMilestones=[3,7,14,21,30,45];
+let demoStreak=1;
+function renderStreak(){const count=$("#streakCount");if(count)count.innerHTML=demoStreak+' <span class="streak-label">'+(demoStreak===1?'day':'days')+'</span>';$("#trial .milestone").forEach((el,i)=>el.classList.toggle("earned",demoStreak>=trialMilestones[i]))}
+document.querySelector("#trial")?.addEventListener("click",()=>{demoStreak=demoStreak>=45?1:demoStreak+1;renderStreak();toast("Demo streak advanced to "+demoStreak+" day"+(demoStreak===1?"":"s"))});
+renderStreak();
+
 </script>
 </body>
 </html>
