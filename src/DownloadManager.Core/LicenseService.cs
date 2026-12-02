@@ -8,9 +8,14 @@ namespace DownloadManager.Core;
 [SupportedOSPlatform("windows")]
 public sealed class LicenseService
 {
-    public const int TrialDays = 14;
+    public const int TrialDays = 49;
     private const string Product = "Fetchly";
     private const string LicensePrefix = "FCL1";
+
+    private static readonly (int Streak, int RewardDays)[] StreakRewards =
+    [
+        (3, 1), (7, 2), (14, 3), (21, 5), (30, 7), (45, 10),
+    ];
 
     private const string PublicKeyPem = """
 -----BEGIN PUBLIC KEY-----
@@ -48,11 +53,13 @@ GwIDAQAB
         if (trial.LastSeenAt > now.AddMinutes(5))
             return LicenseState.Locked("The system clock moved backwards. Set the correct Windows date/time or enter a license key.");
 
-        var ends = trial.FirstSeenAt.AddDays(TrialDays);
+        trial = UpdateStreak(trial, now);
+        var ends = trial.FirstSeenAt.AddDays(TrialDays + trial.BonusDays);
+
         if (now <= ends)
         {
             WriteTrial(trial with { LastSeenAt = now });
-            return LicenseState.Trial(ends);
+            return LicenseState.Trial(ends, trial.Streak, trial.BonusDays, NextRewardFor(trial.Streak));
         }
 
         return LicenseState.Locked($"Your {TrialDays}-day trial has expired. Enter a Fetchly license key to continue downloading.");
@@ -181,14 +188,58 @@ GwIDAQAB
                 var protectedBytes = File.ReadAllBytes(_trialPath);
                 var plain = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
                 var record = JsonSerializer.Deserialize<TrialRecord>(plain, JsonOptions);
-                if (record is not null && record.FirstSeenAt <= record.LastSeenAt) return record;
+                if (record is not null && record.FirstSeenAt <= record.LastSeenAt)
+                {
+                    if (record.LastActiveDate == default)
+                    {
+                        record = record with
+                        {
+                            LastActiveDate = record.LastSeenAt.UtcDateTime.Date,
+                            Streak = 1,
+                            BonusDays = 0,
+                            RewardMask = 0
+                        };
+                    }
+                    return record;
+                }
             }
         }
         catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or JsonException) { }
 
-        var fresh = new TrialRecord(Guid.NewGuid(), now, now);
+        var fresh = new TrialRecord(Guid.NewGuid(), now, now, now.UtcDateTime.Date, 1, 0, 0);
         WriteTrial(fresh);
         return fresh;
+    }
+
+    private static TrialRecord UpdateStreak(TrialRecord record, DateTimeOffset now)
+    {
+        var today = now.UtcDateTime.Date;
+        if (today <= record.LastActiveDate) return record;
+
+        var gap = today - record.LastActiveDate;
+        var streak = gap == TimeSpan.FromDays(1) ? record.Streak + 1 : 1;
+        var bonus = record.BonusDays;
+        var mask = record.RewardMask;
+
+        for (var i = 0; i < StreakRewards.Length; i++)
+        {
+            var (requiredStreak, rewardDays) = StreakRewards[i];
+            var bit = 1 << i;
+            if (streak >= requiredStreak && (mask & bit) == 0)
+            {
+                bonus += rewardDays;
+                mask |= bit;
+            }
+        }
+
+        return record with { LastActiveDate = today, Streak = streak, BonusDays = bonus, RewardMask = mask };
+    }
+
+    private static int? NextRewardFor(int streak)
+    {
+        foreach (var (requiredStreak, _) in StreakRewards)
+            if (streak < requiredStreak) return requiredStreak;
+        return null;
     }
 
     private void WriteTrial(TrialRecord record)
@@ -207,5 +258,12 @@ GwIDAQAB
     private static byte[] Base64UrlDecode(string text) =>
         Convert.FromBase64String(text.Replace('-', '+').Replace('_', '/') + new string('=', (4 - text.Length % 4) % 4));
 
-    private sealed record TrialRecord(Guid InstallId, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt);
+    private sealed record TrialRecord(
+        Guid InstallId,
+        DateTimeOffset FirstSeenAt,
+        DateTimeOffset LastSeenAt,
+        DateTime LastActiveDate,
+        int Streak,
+        int BonusDays,
+        int RewardMask);
 }
