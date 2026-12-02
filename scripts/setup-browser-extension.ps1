@@ -9,6 +9,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+$extensionId = 'cbafdifjimnbobpngmfljjlhnaklfkpe'
+$edgeStoreUpdateUrl = 'https://edge.microsoft.com/extensionwebstorebase/v1/crx'
+
 function Get-BrowserCandidates {
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
     @{
@@ -64,25 +67,34 @@ function Get-Browser {
     return $null
 }
 
-if (-not (Test-Path $ExtensionPath)) { Write-Warning "Fetchly extension folder was not found: $ExtensionPath"; exit 0 }
-$browserInfo = Get-Browser -Name $Browser
-if (-not $browserInfo) { Write-Warning 'No supported Chromium browser was detected.'; Write-Host "Fetchly extension folder: $ExtensionPath"; exit 0 }
-$managementUrl = switch ($browserInfo.Name) {
-    'edge' { 'edge://extensions/' }
-    'chrome' { 'chrome://extensions/' }
-    'brave' { 'brave://extensions/' }
+if (-not (Test-Path $ExtensionPath)) {
+    Write-Warning "Fetchly extension folder was not found: $ExtensionPath"
+    exit 0
 }
 
-Write-Host "Fetchly is installed." -ForegroundColor Green
-Write-Host "Opening $($browserInfo.Name) extension manager..."
-Start-Process -FilePath $browserInfo.Path -ArgumentList $managementUrl
-Write-Host 'Opening the Fetchly extension folder...'
-Start-Process -FilePath explorer.exe -ArgumentList ('/select,' + $ExtensionPath)
-Write-Host ''
-Write-Host 'One-time browser setup:' -ForegroundColor Cyan
-Write-Host '  1. Turn on Developer mode.'
-Write-Host '  2. Click Load unpacked.'
-Write-Host '  3. Select the highlighted Fetchly extension folder.'
-Write-Host '  4. Open the Extensions menu and pin Fetchly if you want it on the toolbar.'
-Write-Host ''
-Write-Host 'Native messaging is already registered for Chrome, Edge and Brave.'
+$browserInfo = Get-Browser -Name $Browser
+if (-not $browserInfo) {
+    Write-Warning 'No supported Chromium browser was detected.'
+    exit 0
+}
+
+if ($browserInfo.Name -eq 'edge') {
+    # The installer registers this same entry in HKLM. Keep the script usable
+    # for portable/manual installs too.
+    $regPath = 'HKLM:\Software\Microsoft\Edge\Extensions\' + $extensionId
+    try {
+        if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
+        New-ItemProperty -Path $regPath -Name 'update_url' -Value $edgeStoreUpdateUrl -PropertyType String -Force | Out-Null
+        Write-Host "Fetchly Edge extension registration is installed." -ForegroundColor Green
+        Write-Host "Edge will install/update Fetchly from Microsoft Edge Add-ons."
+    } catch {
+        Write-Warning "Could not register the Edge extension automatically. Run this installer as administrator. Error: $($_.Exception.Message)"
+    }
+
+    Start-Process -FilePath $browserInfo.Path -ArgumentList 'edge://extensions/'
+    exit 0
+}
+
+Write-Host "Fetchly native messaging is already registered for Chrome, Edge and Brave." -ForegroundColor Green
+Write-Host "For $($browserInfo.Name), the extension is currently distributed as an unpacked developer extension."
+Start-Process -FilePath $browserInfo.Path -ArgumentList "$($browserInfo.Name)://extensions/"
