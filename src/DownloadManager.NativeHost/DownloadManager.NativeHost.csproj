@@ -4,10 +4,10 @@
     <AssemblyName>Fetchly.NativeHost</AssemblyName>
     <RootNamespace>DownloadManager.NativeHost</RootNamespace>
     <Version>1.2.0</Version>
-    <Product>Fetchly</Product>
-    <Company>Fetchly</Company>
-    <Copyright>Copyright © 2026 Fetchly</Copyright>
-    <Description>Fetchly browser integration host</Description>
+    <Product>Velto</Product>
+    <Company>Velto</Company>
+    <Copyright>Copyright © 2026 Velto</Copyright>
+    <Description>Velto browser integration host</Description>
     <ApplicationIcon>..\DownloadManager.App\Assets\app.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
