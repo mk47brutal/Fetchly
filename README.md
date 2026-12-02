@@ -8,10 +8,9 @@ scheduler, automatic retries, and a browser extension for Chrome, Edge and Brave
 Built with .NET 10 and WPF. Everything stays on your PC: no accounts, no telemetry.
 
 ## Install
-1. Run `Fetchly-Setup-<version>.exe`. It installs for your user only and does not need administrator rights.
+1. Run `Fetchly-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
    (Prefer no installer? Unzip `Fetchly-<version>-portable.zip` anywhere and run `Fetchly.exe`.)
-2. The installer registers Fetchly's native messaging host for Chrome, Edge and Brave. If you leave **Set up Fetchly in your default Chromium browser** enabled, it detects your Windows default Chromium browser, opens its extension page, and highlights the installed extension folder.
-   Then enable **Developer mode → Load unpacked**, select the highlighted folder, and pin Fetchly from the browser's Extensions menu if desired. This one-time step is required because normal consumer browsers do not allow a desktop installer to silently install or pin an unpacked extension.
+2. For **Edge**, the installer registers Fetchly as an external Edge extension. Once the Fetchly extension is published in Microsoft Edge Add-ons, Edge installs it automatically on startup; no **Load unpacked** step is required. Native messaging is registered at the same time.
 3. Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info > Run anyway**.
 4. If you skipped browser setup during installation, use the Start menu shortcut **Fetchly browser extension folder** and load that folder from your browser's extension manager.
 
