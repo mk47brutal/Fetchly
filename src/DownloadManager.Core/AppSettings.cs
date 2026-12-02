@@ -32,9 +32,8 @@ public sealed class AppSettings
         Theme = Theme is "Light" or "Dark" ? Theme : Theme == "Modern" ? "Dark" : "System",
         Accent = Accent switch
         {
-            "Purple" or "Sage" or "Forest" or "Ink" or "Mono" => Accent,
-            "Terracotta" => "Purple",
-            _ => "Purple",
+            "Terracotta" or "Sage" or "Forest" or "Ink" or "Mono" => Accent,
+            _ => "Terracotta",
         },
         DownloadFolder = !string.IsNullOrWhiteSpace(DownloadFolder) && Path.IsPathFullyQualified(DownloadFolder)
             ? DownloadFolder.Trim() : null,
