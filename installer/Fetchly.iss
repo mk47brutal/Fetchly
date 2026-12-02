@@ -15,7 +15,7 @@ AppPublisher=Fetchly
 DefaultDirName={autopf}\Fetchly
 DefaultGroupName=Fetchly
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -42,6 +42,11 @@ Source: "{#SourceDir}\Fetchly.NativeHost.exe"; DestDir: "{app}"; Flags: ignoreve
 Source: "{#SourceDir}\extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\scripts\register-native-host.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\setup-browser-extension.ps1"; DestDir: "{app}"; Flags: ignoreversion
+
+[Registry]
+; Edge external-extension registration. Edge fetches this extension from the
+; Microsoft Edge Add-ons store at first browser start after installation.
+Root: HKLM; Subkey: "Software\Microsoft\Edge\Extensions\cbafdifjimnbobpngmfljjlhnaklfkpe"; ValueType: string; ValueName: "update_url"; ValueData: "https://edge.microsoft.com/extensionwebstorebase/v1/crx"; Flags: uninsdeletekey
 
 [Icons]
 Name: "{group}\Fetchly"; Filename: "{app}\Fetchly.exe"
