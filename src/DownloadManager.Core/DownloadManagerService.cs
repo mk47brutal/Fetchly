@@ -175,12 +175,50 @@ public sealed class DownloadManagerService : IAsyncDisposable
         return Path.Combine(root, id.ToString("N") + ".part");
     }
 
-    /// <summary>Starts or resumes a download immediately, regardless of queue limits (also used to retry a failed one).</summary>
+    /// <summary>
+    /// Starts or resumes a download through its queue. If the queue is stopped or full,
+    /// the item remains Queued and the queue will start it when a slot becomes available.
+    /// This keeps manual Resume from bypassing the queue's concurrency limit.
+    /// </summary>
     public async Task StartAsync(Guid id, CancellationToken ct = default)
     {
         var item = Get(id);
         if (item.Status == DownloadStatus.Completed)
             throw new InvalidOperationException("Download is already completed.");
+
+        var queue = GetQueue(item.QueueName);
+        if (!queue.IsRunning)
+        {
+            if (item.Status != DownloadStatus.Queued)
+            {
+                item.Status = DownloadStatus.Queued;
+                item.ErrorMessage = null;
+                await SafeSaveAsync(item).ConfigureAwait(false);
+                Raise(item);
+            }
+            return;
+        }
+
+        // Reserve through the same path as PumpAsync so a manual Resume can never
+        // create a second transfer or exceed the queue's MaxConcurrent setting.
+        lock (_gate)
+        {
+            var active = _items.Values.Count(i =>
+                string.Equals(i.QueueName, queue.Name, StringComparison.OrdinalIgnoreCase) &&
+                _running.ContainsKey(i.Id));
+
+            if (active >= queue.MaxConcurrent)
+            {
+                if (item.Status != DownloadStatus.Queued)
+                {
+                    item.Status = DownloadStatus.Queued;
+                    item.ErrorMessage = null;
+                    _ = SafeSaveAsync(item);
+                    Raise(item);
+                }
+                return;
+            }
+        }
 
         if (!TryReserve(item, out var run)) return;
         await LaunchAsync(item, run, ct).ConfigureAwait(false);
