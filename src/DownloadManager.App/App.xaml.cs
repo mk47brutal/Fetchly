@@ -90,7 +90,7 @@ public partial class App : Application
             var window = new MainWindow();
             MainWin = window;
             if (!License.Current.CanDownload)
-                window.Dispatcher.BeginInvoke(new Action(() => window.OpenLicenseWindow()));
+                await window.Dispatcher.InvokeAsync(window.OpenLicenseWindow);
             Tray = new TrayService(ShowMainWindow, ExitApp);
 
             var startHidden = e.Args.Contains("--minimized");
