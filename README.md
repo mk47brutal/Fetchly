@@ -1,6 +1,8 @@
 <p align="center"><img src="assets/logo.png" width="96" alt="Fetchly logo" /></p>
 
-# Fetchly — Free Download Manager for Windows
+# Velto — Free Download Manager for Windows
+
+> **Velto is the new product name for the Fetchly project.** The repository name remains `Fetchly` so existing links, releases and GitHub history continue to work.
 
 > **Velto** is the product website and search-facing brand for the Fetchly project.
 
