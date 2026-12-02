@@ -27,6 +27,9 @@ Built with .NET 10 and WPF. Everything stays on your PC: no accounts, no telemet
 ## Your data
 Settings, the download list, logs and the YouTube tools live in `%LocalAppData%\Fetchly`. Uninstalling keeps this folder; delete it for a clean slate.
 
+## Edge Add-ons submission
+The Edge extension package is built with `scripts\\package-edge-extension.ps1` and attached to releases as `Fetchly-<version>-edge-extension.zip`. Store submission notes and the prepared privacy policy are in `docs/EDGE-STORE.md` and `docs/PRIVACY.md`.
+
 ## Build from source (Windows, .NET 10 SDK)
     setup.bat          restore, build, test, publish artifacts\Fetchly.exe and register the browser host
     release.bat        build the installer and portable zip into artifacts\installer (installs Inno Setup via winget if needed)
