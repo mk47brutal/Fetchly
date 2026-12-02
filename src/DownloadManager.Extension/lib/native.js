@@ -66,6 +66,7 @@ export function describeError(error) {
     case 'host_not_installed': return 'Native host not installed. Run the Fetchly setup script, then restart the browser.';
     case 'host_not_allowed': return 'This extension is not allowed by the native host. Re-run the registration script.';
     case 'app_unavailable': return 'The Fetchly app is not running.';
+    case 'license_required': return error?.message ?? 'Your Fetchly trial has ended. Open Fetchly and activate a license.';
     case 'timeout': return 'Fetchly did not respond in time.';
     default: return error?.message ?? 'Something went wrong.';
   }
