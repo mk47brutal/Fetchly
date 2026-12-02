@@ -279,8 +279,38 @@ public partial class MainWindow : Window
     // Ctrl+V anywhere outside a text box adds the links on the clipboard.
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.V || Keyboard.Modifiers != ModifierKeys.Control) return;
-        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+        var modifiers = Keyboard.Modifiers;
+        var focusedTextBox = Keyboard.FocusedElement is System.Windows.Controls.TextBox;
+
+        // Fast navigation shortcuts. They intentionally avoid stealing normal
+        // text-editing shortcuts while a TextBox is focused.
+        if (modifiers == ModifierKeys.Control && e.Key == Key.L && !focusedTextBox)
+        {
+            UrlBox.Focus();
+            UrlBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (modifiers == ModifierKeys.Control && e.Key == Key.F && !focusedTextBox)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        // Escape clears search before it does anything else, which makes it
+        // quick to get back to the full library after filtering.
+        if (e.Key == Key.Escape && SearchBox.IsKeyboardFocusWithin && !string.IsNullOrEmpty(SearchBox.Text))
+        {
+            SearchBox.Clear();
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl+V anywhere outside a text box adds URLs from the clipboard.
+        if (e.Key != Key.V || modifiers != ModifierKeys.Control || focusedTextBox) return;
 
         string text;
         try
