@@ -7,11 +7,11 @@
     <AssemblyName>Fetchly</AssemblyName>
     <RootNamespace>DownloadManager.UI</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Product>Fetchly</Product>
+    <Product>Velto</Product>
     <Version>1.2.0</Version>
-    <Company>Fetchly</Company>
-    <Authors>Fetchly</Authors>
-    <Copyright>Copyright © 2026 Fetchly</Copyright>
+    <Company>Velto</Company>
+    <Authors>Velto</Authors>
+    <Copyright>Copyright © 2026 Velto</Copyright>
     <Description>Fast Windows download manager and download accelerator with multi-connection downloads, pause and resume, queues, scheduling, retries and browser integration.</Description>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
