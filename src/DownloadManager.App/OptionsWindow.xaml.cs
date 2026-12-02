@@ -48,7 +48,7 @@ public partial class OptionsWindow : Window
                 SpeedLimitKBps = speed,
                 MaxRetries = retries,
                 RetryBaseDelaySeconds = delay,
-                Theme = ThemeBox.SelectedIndex switch { 1 => "Light", 2 => "Dark", _ => "System" },
+                Theme = ThemeBox.SelectedIndex switch { 1 => "Light", 2 => "Dark", _ => "Dark" },
                 Accent = Theme.Accents[Math.Clamp(AccentBox.SelectedIndex, 0, Theme.Accents.Length - 1)],
                 EmbedVideoExtras = EmbedBox.IsChecked == true,
                 DownloadFolder = App.Settings.Current.DownloadFolder,
