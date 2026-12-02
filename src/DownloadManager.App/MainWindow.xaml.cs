@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Shell;
 using System.Windows.Threading;
+using System.Windows.Media.Animation;
 using DownloadManager.Core;
 using DownloadManager.Networking;
 
@@ -46,6 +47,7 @@ public partial class MainWindow : Window
         NavAll.IsChecked = true;
         RefreshSaveTo();
         UpdateStatus();
+        PlayFirstLaunchExtensionCue();
 
         StateChanged += (_, _) =>
         {
@@ -170,6 +172,78 @@ public partial class MainWindow : Window
     // ---------------- adding ----------------
 
     private async void Add_Click(object sender, RoutedEventArgs e) => await AddUrlsAsync(UrlBox.Text);
+
+    private void PlayFirstLaunchExtensionCue()
+    {
+        // Show the cue only once per Windows user. It gently draws attention to
+        // the browser-extension action without blocking the user.
+        var marker = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Fetchly", "extension-cue-seen");
+
+        try
+        {
+            if (File.Exists(marker)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
+            File.WriteAllText(marker, DateTime.UtcNow.ToString("O"));
+        }
+        catch
+        {
+            // If persistence is unavailable, skip the cue rather than affecting startup.
+            return;
+        }
+
+        Loaded += (_, _) =>
+        {
+            var storyboard = new Storyboard();
+
+            var points = new (double left, double top)[]
+            {
+                (2, 2), (183, 2), (183, 33), (2, 33)
+            };
+
+            Border[] squares = { CueSquare1, CueSquare2, CueSquare3, CueSquare4 };
+            for (var i = 0; i < squares.Length; i++)
+            {
+                var square = squares[i];
+                Canvas.SetLeft(square, points[i].left);
+                Canvas.SetTop(square, points[i].top);
+
+                var moveX = new DoubleAnimationUsingKeyFrames();
+                moveX.KeyFrames.Add(new LinearDoubleKeyFrame(points[i].left, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                moveX.KeyFrames.Add(new LinearDoubleKeyFrame(183, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(500))));
+                moveX.KeyFrames.Add(new LinearDoubleKeyFrame(183, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1000))));
+                moveX.KeyFrames.Add(new LinearDoubleKeyFrame(2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1500))));
+                moveX.KeyFrames.Add(new LinearDoubleKeyFrame(2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2000))));
+
+                var moveY = new DoubleAnimationUsingKeyFrames();
+                moveY.KeyFrames.Add(new LinearDoubleKeyFrame(points[i].top, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                moveY.KeyFrames.Add(new LinearDoubleKeyFrame(2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(500))));
+                moveY.KeyFrames.Add(new LinearDoubleKeyFrame(33, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1000))));
+                moveY.KeyFrames.Add(new LinearDoubleKeyFrame(33, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1500))));
+                moveY.KeyFrames.Add(new LinearDoubleKeyFrame(2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2000))));
+
+                var opacity = new DoubleAnimationUsingKeyFrames();
+                opacity.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                opacity.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(180))));
+                opacity.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1700))));
+                opacity.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2200))));
+
+                Storyboard.SetTarget(moveX, square);
+                Storyboard.SetTargetProperty(moveX, new PropertyPath("(Canvas.Left)"));
+                Storyboard.SetTarget(moveY, square);
+                Storyboard.SetTargetProperty(moveY, new PropertyPath("(Canvas.Top)"));
+                Storyboard.SetTarget(opacity, square);
+                Storyboard.SetTargetProperty(opacity, new PropertyPath(UIElement.OpacityProperty));
+
+                storyboard.Children.Add(moveX);
+                storyboard.Children.Add(moveY);
+                storyboard.Children.Add(opacity);
+            }
+
+            storyboard.Begin();
+        };
+    }
 
     private void License_Click(object sender, RoutedEventArgs e) => OpenLicenseWindow();
 
