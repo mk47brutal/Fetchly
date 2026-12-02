@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Fetchly Integration",
+  "name": "Velto Integration",
   "version": "1.2.0",
   "description": "Fast Windows download manager with multi-connection downloads, pause and resume, queues, and browser integration.",
   "minimum_chrome_version": "110",
@@ -21,7 +21,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Fetchly",
+    "default_title": "Velto",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
