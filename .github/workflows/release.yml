@@ -1,10 +1,10 @@
-name: Release Fetchly
+name: Release Vexrin
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to release (for example v1.2.0)"
+        description: "Existing tag to release (for example v1.3.0)"
         required: true
         type: string
   push:
@@ -51,9 +51,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          name: Fetchly ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: Vexrin ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
-            artifacts/installer/Fetchly-Setup-*.exe
-            artifacts/installer/Fetchly-*-portable.zip
-            artifacts/installer/Fetchly-*-edge-extension.zip
+            artifacts/installer/Vexrin-Setup-*.exe
+            artifacts/installer/Vexrin-*-portable.zip
+            artifacts/installer/Vexrin-*-edge-extension.zip
