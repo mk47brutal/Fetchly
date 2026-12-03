@@ -10,12 +10,16 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - "main"
 
 permissions:
   contents: write
 
 jobs:
   release:
+    # A main-branch commit beginning with "release: 0.7" performs the 0.7 release.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: 0.7')) }}
     runs-on: windows-latest
 
     steps:
@@ -50,8 +54,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          name: Vexrin ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '0.7' }}
+          target_commitish: ${{ github.sha }}
+          name: Vexrin ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '0.7' }}
           generate_release_notes: true
           files: |
             artifacts/installer/Vexrin-Setup-*.exe
