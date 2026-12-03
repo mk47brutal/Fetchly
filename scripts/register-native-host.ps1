@@ -1,9 +1,6 @@
-<#
+<# 
 .SYNOPSIS
-  Registers (or removes) the Fetchly native messaging host for Chrome, Edge and Brave. Per-user only (HKCU), no admin needed.
-.EXAMPLE
-  .\scripts\register-native-host.ps1
-  .\scripts\register-native-host.ps1 -Uninstall
+  Registers (or removes) the Vexrin native messaging host for Chrome, Edge and Brave.
 #>
 [CmdletBinding()]
 param(
@@ -15,23 +12,22 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$hostName = 'com.fetchly.nativehost'
+$hostName = 'com.vexrin.nativehost'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $HostPath) {
-    $HostPath = Join-Path $root 'artifacts\Fetchly.NativeHost.exe'
-    if (-not (Test-Path $HostPath)) { $HostPath = Join-Path $PSScriptRoot 'Fetchly.NativeHost.exe' }   # installed layout
+    $HostPath = Join-Path $root 'artifacts\Vexrin.NativeHost.exe'
+    if (-not (Test-Path $HostPath)) { $HostPath = Join-Path $PSScriptRoot 'Vexrin.NativeHost.exe' }
 }
 if (-not $ExtensionId) {
     $idFile = Join-Path $root 'src\DownloadManager.Extension\extension-id.txt'
     if (-not (Test-Path $idFile)) { $idFile = Join-Path $root 'artifacts\extension\extension-id.txt' }
-    if (-not (Test-Path $idFile)) { $idFile = Join-Path $PSScriptRoot 'extension\extension-id.txt' }   # installed layout
+    if (-not (Test-Path $idFile)) { $idFile = Join-Path $PSScriptRoot 'extension\extension-id.txt' }
     $ExtensionId = (Get-Content $idFile -Raw).Trim()
 }
 
-$manifestDir  = Join-Path $env:LOCALAPPDATA 'Fetchly\NativeMessaging'
+$manifestDir  = Join-Path $env:LOCALAPPDATA 'Vexrin\NativeMessaging'
 $manifestPath = Join-Path $manifestDir "$hostName.json"
 
-# Browser name -> registry key under HKCU. Chrome, Edge and Brave all read these.
 $keys = [ordered]@{
     'Chrome' = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$hostName"
     'Edge'   = "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$hostName"
@@ -54,7 +50,7 @@ if (-not (Test-Path $HostPath)) {
 New-Item -ItemType Directory -Force -Path $manifestDir | Out-Null
 $manifest = [ordered]@{
     name            = $hostName
-    description     = 'Fetchly native messaging host'
+    description     = 'Vexrin native messaging host'
     path            = (Resolve-Path $HostPath).Path
     type            = 'stdio'
     allowed_origins = @("chrome-extension://$ExtensionId/")
