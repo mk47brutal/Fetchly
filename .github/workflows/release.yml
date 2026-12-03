@@ -10,8 +10,6 @@ on:
   push:
     tags:
       - "v*"
-    branches:
-      - "release/0.7"
 
 permissions:
   contents: write
@@ -52,11 +50,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '0.7' }}
-          target_commitish: ${{ github.sha }}
-          name: Vexrin ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '0.7' }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: Vexrin ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
-          previous_tag: 0.6
           fail_on_unmatched_files: true
           files: |
             artifacts/installer/Vexrin-Setup-*.exe
