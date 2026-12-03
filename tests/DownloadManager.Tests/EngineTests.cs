@@ -218,6 +218,24 @@ public class EngineTests
     }
 
     [Fact]
+    public async Task Reuses_browser_cookie_and_user_agent_context()
+    {
+        using var dir = new TempDir();
+        using var server = new TestServer(100_000);
+        using var http = DownloadHttpClientFactory.Create();
+        var item = NewItem(server, dir);
+        item.BrowserCookieHeader = "session=test-cookie; gate=1";
+        item.BrowserUserAgent = "TestBrowser/1.0";
+
+        await new HttpDownloadEngine(http).RunAsync(item, NoProgress, default);
+
+        Assert.NotEmpty(server.Cookies);
+        Assert.All(server.Cookies, c => Assert.Equal("session=test-cookie; gate=1", c));
+        Assert.NotEmpty(server.UserAgents);
+        Assert.All(server.UserAgents, ua => Assert.Equal("TestBrowser/1.0", ua));
+    }
+
+    [Fact]
     public async Task Refuses_to_save_a_web_page_as_a_file()
     {
         using var dir = new TempDir();
