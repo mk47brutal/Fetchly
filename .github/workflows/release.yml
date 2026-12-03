@@ -11,15 +11,13 @@ on:
     tags:
       - "v*"
     branches:
-      - "main"
+      - "release/0.7"
 
 permissions:
   contents: write
 
 jobs:
   release:
-    # A main-branch commit beginning with "release: 0.7" performs the 0.7 release.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: 0.7')) }}
     runs-on: windows-latest
 
     steps:
