@@ -25,18 +25,18 @@ public partial class App : Application
     private QueueScheduler? _scheduler;
 
     private static string DataDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fetchly");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vexrin");
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
         // One instance only: two copies would fight over the database and the IPC pipe.
-        _singleInstance = new Mutex(true, @"Local\Fetchly.SingleInstance", out var createdNew);
+        _singleInstance = new Mutex(true, @"Local\Vexrin.SingleInstance", out var createdNew);
         if (!createdNew)
         {
             if (!e.Args.Contains("--minimized"))
-                MessageBox.Show("Fetchly is already running. Look for its window in the taskbar.", "Fetchly",
+                MessageBox.Show("Vexrin is already running. Look for its window in the taskbar.", "Vexrin",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown(0);
             return;
@@ -45,7 +45,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             LogCrash(args.Exception);
-            MessageBox.Show(args.Exception.Message, "Fetchly - unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(args.Exception.Message, "Vexrin - unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
 
@@ -53,7 +53,7 @@ public partial class App : Application
         {
             Directory.CreateDirectory(DataDir);
             License = new LicenseService(DataDir);
-            var repo = new SqliteDownloadRepository(Path.Combine(DataDir, "fetchly.sqlite"));
+            var repo = new SqliteDownloadRepository(Path.Combine(DataDir, "vexrin.sqlite"));
             var engineOptions = new EngineOptions();
             var limiter = new SpeedLimiter();
             var managerOptions = new DownloadManagerOptions
@@ -110,7 +110,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             LogCrash(ex);
-            MessageBox.Show($"Fetchly could not start:\n\n{ex.Message}", "Fetchly", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Vexrin could not start:\n\n{ex.Message}", "Vexrin", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
