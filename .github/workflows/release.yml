@@ -52,12 +52,14 @@ jobs:
         run: Get-ChildItem artifacts\installer | Select-Object Name,Length
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '0.7' }}
           target_commitish: ${{ github.sha }}
           name: Vexrin ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '0.7' }}
           generate_release_notes: true
+          previous_tag: 0.6
+          fail_on_unmatched_files: true
           files: |
             artifacts/installer/Vexrin-Setup-*.exe
             artifacts/installer/Vexrin-*-portable.zip
