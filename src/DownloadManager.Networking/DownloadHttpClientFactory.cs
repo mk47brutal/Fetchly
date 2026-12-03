@@ -23,7 +23,7 @@ public static class DownloadHttpClientFactory
         {
             Timeout = Timeout.InfiniteTimeSpan, // streaming; cancellation is via CancellationToken
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Fetchly/1.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0");
         return client;
     }
 }
