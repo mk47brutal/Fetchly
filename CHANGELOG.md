@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7
+## 0.7 — Browser integration fix
 - Fixed the Edge extension manifest public key so the packaged extension keeps the existing stable ID.
 - Release packaging now verifies that `manifest.json` produces the checked-in extension ID before creating the Edge ZIP.
 - Improved browser download interception and redirect-aware download detection.
