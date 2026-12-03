@@ -390,10 +390,10 @@ $(".sideitem").forEach(item=>{
 switchView("downloads");
 let progress=68,paused=false;
 const tick=()=>{if(!paused){progress=Math.min(100,progress+.18);$("#progress").style.width=progress+"%";const gb=(progress*2/100).toFixed(2);$("#progressText").textContent=gb+" GB / 2.00 GB";const rate=(16+Math.sin(Date.now()/700)*3.5).toFixed(1);$("#speed").textContent=rate+" MB/s · "+(Math.max(1,Math.round((100-progress)*1.7)))+"s";$("#liveRate").textContent=rate+" MB/s";if(progress>=100){paused=true;toast("Demo transfer completed");}}};setInterval(tick,700);
-$("#pauseDemo").onclick=()=>{paused=!paused;$("#pauseDemo").textContent=paused?"Resume transfer":"Pause transfer";toast(paused?"Transfer paused":"Transfer resumed")};
-$("#resetDemo").onclick=()=>{progress=68;paused=false;$("#pauseDemo").textContent="Pause transfer";toast("Demo reset")};
+$("#pauseDemo")?.addEventListener("click",()=>{paused=!paused;$("#pauseDemo").textContent=paused?"Resume transfer":"Pause transfer";toast(paused?"Transfer paused":"Transfer resumed")});
+$("#resetDemo")?.addEventListener("click",()=>{progress=68;paused=false;if($("#pauseDemo"))$("#pauseDemo").textContent="Pause transfer";toast("Demo reset")});
 $$(".tab").forEach(btn=>btn.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".tabpane").forEach(x=>x.classList.remove("active"));btn.classList.add("active");$("#"+btn.dataset.tab).classList.add("active")});
-const modal=$("#modal");$("#addUrl").onclick=()=>{modal.classList.add("open");setTimeout(()=>$("#urlInput").focus(),50)};$("#closeModal").onclick=()=>modal.classList.remove("open");modal.onclick=e=>{if(e.target===modal)modal.classList.remove("open")};$("#addDemo").onclick=()=>{const val=$("#urlInput").value.trim();modal.classList.remove("open");toast(val?"Added to preview queue":"Paste a URL to add a demo download");$("#urlInput").value=""};
+const modal=$("#modal");$("#addUrl")?.addEventListener("click",()=>{modal?.classList.add("open");setTimeout(()=>$("#urlInput")?.focus(),50)});$("#closeModal")?.addEventListener("click",()=>modal?.classList.remove("open"));modal?.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open")});$("#addDemo")?.addEventListener("click",()=>{const val=$("#urlInput")?.value.trim();modal?.classList.remove("open");toast(val?"Added to preview queue":"Paste a URL to add a demo download");if($("#urlInput"))$("#urlInput").value=""});
 const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("visible")}),{threshold:.12});$$(".reveal").forEach(e=>observer.observe(e));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")modal.classList.remove("open")});
 
