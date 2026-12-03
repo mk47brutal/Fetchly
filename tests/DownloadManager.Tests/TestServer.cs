@@ -36,6 +36,8 @@ public sealed class TestServer : IDisposable
     /// <summary>When set, the file is served with this Content-Type (e.g. text/html to simulate a landing page).</summary>
     public string? ContentType { get; set; }
     public List<string?> Referers { get; } = new();
+    public List<string?> Cookies { get; } = new();
+    public List<string?> UserAgents { get; } = new();
 
     public TestServer(int size = 1_000_000)
     {
@@ -124,7 +126,12 @@ public sealed class TestServer : IDisposable
         }
         var modifiedText = modified.ToString("R", CultureInfo.InvariantCulture);
 
-        lock (_lock) Referers.Add(req.Headers["Referer"]);
+        lock (_lock)
+        {
+            Referers.Add(req.Headers["Referer"]);
+            Cookies.Add(req.Headers["Cookie"]);
+            UserAgents.Add(req.Headers["User-Agent"]);
+        }
         if (ContentType is not null) res.ContentType = ContentType;
 
         var rangeHeader = req.Headers["Range"];
