@@ -157,7 +157,10 @@ public sealed class DownloadManagerService : IAsyncDisposable
         CancellationToken ct = default,
         string? queueName = null,
         string? referrer = null,
-        string? mediaFormat = null)
+        string? mediaFormat = null,
+        string? browserCookieHeader = null,
+        string? browserUserAgent = null,
+        string? browserMime = null)
     {
         _license?.EnsureCanDownload();
 
@@ -200,6 +203,9 @@ public sealed class DownloadManagerService : IAsyncDisposable
             QueueName = queueInfo.Name,
             Referrer = UrlValidator.TryParse(referrer, out var refUri, out _) ? refUri.AbsoluteUri : null,
             MediaFormat = media,
+            BrowserCookieHeader = browserCookieHeader,
+            BrowserUserAgent = browserUserAgent,
+            BrowserMime = browserMime,
         };
 
         await _repo.SaveAsync(item, ct).ConfigureAwait(false);
