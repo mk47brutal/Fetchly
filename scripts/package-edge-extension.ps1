@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Packages the Fetchly browser extension for Microsoft Edge Add-ons submission.
+  Packages the Vexrin browser extension for Microsoft Edge Add-ons submission.
 #>
 [CmdletBinding()]
 param(
@@ -15,7 +15,7 @@ $sourcePath = (Resolve-Path $Source).Path
 $manifestPath = Join-Path $sourcePath 'manifest.json'
 if (-not (Test-Path $manifestPath)) { throw "manifest.json not found at $manifestPath" }
 $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
-if ($manifest.manifest_version -ne 3) { throw 'Fetchly requires a Manifest V3 extension.' }
+if ($manifest.manifest_version -ne 3) { throw 'Vexrin requires a Manifest V3 extension.' }
 if ([string]::IsNullOrWhiteSpace($manifest.version)) { throw 'Extension manifest has no version.' }
 
 $idPath = Join-Path $sourcePath 'extension-id.txt'
@@ -24,10 +24,10 @@ $id = (Get-Content $idPath -Raw).Trim()
 if ($id -notmatch '^[a-p]{32}$') { throw "Invalid extension ID: $id" }
 
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
-$zip = Join-Path (Resolve-Path $OutputDirectory).Path "Fetchly-$($manifest.version)-edge-extension.zip"
+$zip = Join-Path (Resolve-Path $OutputDirectory).Path "Vexrin-$($manifest.version)-edge-extension.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
-$temp = Join-Path ([IO.Path]::GetTempPath()) "fetchly-edge-$([guid]::NewGuid().ToString('N'))"
+$temp = Join-Path ([IO.Path]::GetTempPath()) "vexrin-edge-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
   Copy-Item (Join-Path $sourcePath '*') $temp -Recurse -Force
