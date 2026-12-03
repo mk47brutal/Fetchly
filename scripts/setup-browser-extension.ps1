@@ -1,4 +1,4 @@
-# Fetchly browser-extension setup helper
+# Vexrin browser-extension setup helper
 [CmdletBinding()]
 param(
     [ValidateSet('auto','edge','chrome','brave')]
@@ -68,7 +68,7 @@ function Get-Browser {
 }
 
 if (-not (Test-Path $ExtensionPath)) {
-    Write-Warning "Fetchly extension folder was not found: $ExtensionPath"
+    Write-Warning "Vexrin extension folder was not found: $ExtensionPath"
     exit 0
 }
 
@@ -79,14 +79,12 @@ if (-not $browserInfo) {
 }
 
 if ($browserInfo.Name -eq 'edge') {
-    # The installer registers this same entry in HKLM. Keep the script usable
-    # for portable/manual installs too.
     $regPath = 'HKLM:\Software\Microsoft\Edge\Extensions\' + $extensionId
     try {
         if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
         New-ItemProperty -Path $regPath -Name 'update_url' -Value $edgeStoreUpdateUrl -PropertyType String -Force | Out-Null
-        Write-Host "Fetchly Edge extension registration is installed." -ForegroundColor Green
-        Write-Host "Edge will install/update Fetchly from Microsoft Edge Add-ons."
+        Write-Host "Vexrin Edge extension registration is installed." -ForegroundColor Green
+        Write-Host "Edge will install/update Vexrin from Microsoft Edge Add-ons."
     } catch {
         Write-Warning "Could not register the Edge extension automatically. Run this installer as administrator. Error: $($_.Exception.Message)"
     }
@@ -95,6 +93,6 @@ if ($browserInfo.Name -eq 'edge') {
     exit 0
 }
 
-Write-Host "Fetchly native messaging is already registered for Chrome, Edge and Brave." -ForegroundColor Green
+Write-Host "Vexrin native messaging is already registered for Chrome, Edge and Brave." -ForegroundColor Green
 Write-Host "For $($browserInfo.Name), the extension is currently distributed as an unpacked developer extension."
 Start-Process -FilePath $browserInfo.Path -ArgumentList "$($browserInfo.Name)://extensions/"
