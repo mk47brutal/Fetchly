@@ -372,22 +372,52 @@ section h2{letter-spacing:-.045em}
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
 const views={downloads:$("#downloadsView"),queues:$("#queuesView"),schedule:$("#scheduleView"),browser:$("#browserView")};
+const viewLabels={downloads:"Downloads",queues:"Queues",schedule:"Scheduler",browser:"Browser"};
+
 function switchView(v){
-  if(!views[v]) return;
-  $(".sideitem").forEach(x=>x.classList.toggle("active",x.dataset.view===v));
-  Object.entries(views).forEach(([key,el])=>{el.style.display=key===v?"block":"none";});
-  const labels={downloads:"Downloads",queues:"Queues",schedule:"Scheduler",browser:"Browser"};
-  $("#demoTitle").textContent=labels[v]||"Downloads";
-}
-$(".sideitem").forEach(item=>{
-  item.setAttribute("role","button");
-  item.setAttribute("tabindex","0");
-  item.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();switchView(item.dataset.view);});
-  item.addEventListener("keydown",e=>{
-    if(e.key==="Enter"||e.key===" "){e.preventDefault();switchView(item.dataset.view);}
+  const target=views[v];
+  if(!target) return false;
+  Object.entries(views).forEach(([key,el])=>{
+    if(!el) return;
+    const active=key===v;
+    el.hidden=!active;
+    el.style.display=active?"block":"none";
+    el.setAttribute("aria-hidden",String(!active));
   });
-});
-switchView("downloads");
+  $(".sideitem").forEach(item=>{
+    const active=item.dataset.view===v;
+    item.classList.toggle("active",active);
+    item.setAttribute("aria-selected",String(active));
+  });
+  const title=$("#demoTitle");
+  if(title) title.textContent=viewLabels[v];
+  return true;
+}
+
+const demoRoot=$("#demo");
+if(demoRoot){
+  demoRoot.addEventListener("click",event=>{
+    const item=event.target.closest(".sideitem");
+    if(item && demoRoot.contains(item)){
+      event.preventDefault();
+      switchView(item.dataset.view);
+      toast((viewLabels[item.dataset.view]||"View")+" opened");
+    }
+  });
+  demoRoot.addEventListener("keydown",event=>{
+    const item=event.target.closest(".sideitem");
+    if(item && (event.key==="Enter" || event.key===" ")){
+      event.preventDefault();
+      switchView(item.dataset.view);
+      toast((viewLabels[item.dataset.view]||"View")+" opened");
+    }
+  });
+  $(".sideitem").forEach(item=>{
+    item.setAttribute("role","tab");
+    item.setAttribute("tabindex","0");
+  });
+  switchView("downloads");
+}
 let progress=68,paused=false;
 const tick=()=>{if(!paused){progress=Math.min(100,progress+.18);$("#progress").style.width=progress+"%";const gb=(progress*2/100).toFixed(2);$("#progressText").textContent=gb+" GB / 2.00 GB";const rate=(16+Math.sin(Date.now()/700)*3.5).toFixed(1);$("#speed").textContent=rate+" MB/s · "+(Math.max(1,Math.round((100-progress)*1.7)))+"s";$("#liveRate").textContent=rate+" MB/s";if(progress>=100){paused=true;toast("Demo transfer completed");}}};setInterval(tick,700);
 $("#pauseDemo")?.addEventListener("click",()=>{paused=!paused;$("#pauseDemo").textContent=paused?"Resume transfer":"Pause transfer";toast(paused?"Transfer paused":"Transfer resumed")});
@@ -451,76 +481,6 @@ $(".dev-card").forEach(card=>card.addEventListener("click",()=>{
   $("#devMeta").textContent=d.meta; $("#devPercent").textContent=d.percent; $("#devMeter").style.width=d.width;
 }));
 
-
-/* interaction reliability patch */
-(function(){
-  function initVexrinInteractions(){
-    const root=document.getElementById("demo");
-    if(!root) return;
-
-    const items=[...root.querySelectorAll(".sideitem")];
-    const views={
-      downloads:root.querySelector("#downloadsView"),
-      queues:root.querySelector("#queuesView"),
-      schedule:root.querySelector("#scheduleView"),
-      browser:root.querySelector("#browserView")
-    };
-    const labels={downloads:"Downloads",queues:"Queues",schedule:"Scheduler",browser:"Browser"};
-
-    function showView(name){
-      if(!views[name]) return;
-      items.forEach(item=>{
-        const active=item.dataset.view===name;
-        item.classList.toggle("active",active);
-        item.setAttribute("aria-selected",String(active));
-      });
-      Object.entries(views).forEach(([key,view])=>{
-        if(view) view.hidden=key!==name;
-      });
-      const title=root.querySelector("#demoTitle");
-      if(title) title.textContent=labels[name]||"Downloads";
-    }
-
-    items.forEach(item=>{
-      item.setAttribute("role","tab");
-      item.setAttribute("tabindex","0");
-      item.setAttribute("aria-selected",item.classList.contains("active")?"true":"false");
-    });
-
-    root.addEventListener("click",function(event){
-      const item=event.target.closest(".sideitem");
-      if(item && root.contains(item)){
-        event.preventDefault();
-        event.stopPropagation();
-        showView(item.dataset.view);
-        toast((labels[item.dataset.view]||"View")+" opened");
-        return;
-      }
-      const row=event.target.closest(".downloadrow");
-      if(row && root.contains(row)){
-        root.querySelectorAll(".downloadrow").forEach(x=>x.classList.remove("selected"));
-        row.classList.add("selected");
-      }
-    });
-
-    root.addEventListener("keydown",function(event){
-      const item=event.target.closest(".sideitem");
-      if(item && (event.key==="Enter" || event.key===" ")){
-        event.preventDefault();
-        showView(item.dataset.view);
-        toast((labels[item.dataset.view]||"View")+" opened");
-      }
-    });
-
-    showView("downloads");
-  }
-
-  if(document.readyState==="loading"){
-    document.addEventListener("DOMContentLoaded",initVexrinInteractions,{once:true});
-  }else{
-    initVexrinInteractions();
-  }
-})();
 
 </script>
 </body>
