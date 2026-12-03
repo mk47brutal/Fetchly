@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>Fetchly.NativeHost</AssemblyName>
+    <AssemblyName>Vexrin.NativeHost</AssemblyName>
     <RootNamespace>DownloadManager.NativeHost</RootNamespace>
-    <Version>1.2.0</Version>
-    <Product>Velto</Product>
-    <Company>Velto</Company>
-    <Copyright>Copyright © 2026 Velto</Copyright>
-    <Description>Velto browser integration host</Description>
+    <Version>1.3.0</Version>
+    <Product>Vexrin</Product>
+    <Company>Vexrin</Company>
+    <Copyright>Copyright © 2026 Vexrin</Copyright>
+    <Description>Vexrin browser integration host</Description>
     <ApplicationIcon>..\DownloadManager.App\Assets\app.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
