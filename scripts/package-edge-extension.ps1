@@ -46,8 +46,10 @@ if ([string]::IsNullOrWhiteSpace($manifest.key)) { throw 'manifest.json is missi
 try {
   $keyBytes = [Convert]::FromBase64String($manifest.key)
   $hash = [Security.Cryptography.SHA256]::Create().ComputeHash($keyBytes)
+  $alphabet = 'abcdefghijklmnop'
   $computedId = -join ($hash[0..15] | ForEach-Object {
-    [char]([int][char]'a' + ($_ % 26))
+    $alphabet[($_ -shr 4) -band 0x0f]
+    $alphabet[$_ -band 0x0f]
   })
   if ($computedId -ne $id) {
     throw "Manifest key does not match extension ID. Expected $id but computed $computedId."
