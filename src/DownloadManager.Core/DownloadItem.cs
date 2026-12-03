@@ -29,6 +29,11 @@ public sealed class DownloadItem
     /// <summary>Set for video-page links (see <see cref="MediaFormats"/>): the download is handled by the media engine. Null = plain file.</summary>
     public string? MediaFormat { get; set; }
 
+    // Browser request context is intentionally runtime-only. Cookies are never persisted to disk.
+    public string? BrowserCookieHeader { get; set; }
+    public string? BrowserUserAgent { get; set; }
+    public string? BrowserMime { get; set; }
+
     // ---- runtime only (not persisted) ----
     public double BytesPerSecond { get; set; }
     /// <summary>Short transient message such as "Retrying in 4s (attempt 2/5)".</summary>
