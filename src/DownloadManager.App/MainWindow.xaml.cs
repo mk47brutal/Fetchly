@@ -131,7 +131,7 @@ public partial class MainWindow : Window
         {
             TaskbarInfo.ProgressState = active.Count > 0 ? TaskbarItemProgressState.Indeterminate : TaskbarItemProgressState.None;
         }
-        Title = active.Count > 0 ? $"Fetchly - {DownloadRow.FormatBytes((long)speed)}/s" : "Fetchly";
+        Title = active.Count > 0 ? $"Vexrin - {DownloadRow.FormatBytes((long)speed)}/s" : "Vexrin";
 
         UpdateTrialCard();
 
@@ -219,7 +219,7 @@ public partial class MainWindow : Window
         // the browser-extension action without blocking the user.
         var marker = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Fetchly", "extension-cue-seen");
+            "Vexrin", "extension-cue-seen");
 
         try
         {
@@ -338,7 +338,7 @@ public partial class MainWindow : Window
 
         if (errors.Count == 0) UrlBox.Clear();
         else MessageBox.Show(this, "Some links could not be added:\n\n" + string.Join("\n\n", errors),
-            "Fetchly", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "Vexrin", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private static bool IsPlaylistOnly(string url) =>
@@ -372,7 +372,7 @@ public partial class MainWindow : Window
         if (ids.Count == 0) { errors.Add($"{url}\n   No videos were found in this playlist."); return; }
         if (ids.Count > 25 && MessageBox.Show(this,
                 $"This playlist has {ids.Count}{(ids.Count >= PlaylistLimit ? "+" : "")} videos. Add them all?",
-                "Fetchly", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                "Vexrin", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         foreach (var id in ids)
@@ -463,7 +463,7 @@ public partial class MainWindow : Window
 
     private async Task RunFinishActionAsync(int action)
     {
-        var what = action switch { 1 => "Fetchly will close", 2 => "Windows will go to sleep", _ => "Windows will shut down" };
+        var what = action switch { 1 => "Vexrin will close", 2 => "Windows will go to sleep", _ => "Windows will shut down" };
         var dialog = new FinishActionWindow(what, 30);
         if (IsVisible) dialog.Owner = this;
         if (dialog.ShowDialog() != true) return;
@@ -479,7 +479,7 @@ public partial class MainWindow : Window
                     System.Windows.Forms.Application.SetSuspendState(System.Windows.Forms.PowerState.Suspend, false, false);
                     break;
                 default:
-                    Process.Start(new ProcessStartInfo("shutdown", "/s /t 5 /c \"Fetchly finished all downloads\"")
+                    Process.Start(new ProcessStartInfo("shutdown", "/s /t 5 /c \"Vexrin finished all downloads\"")
                         { UseShellExecute = false, CreateNoWindow = true });
                     break;
             }
@@ -500,7 +500,7 @@ public partial class MainWindow : Window
             try { await action(item); }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, "Vexrin", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }
@@ -539,7 +539,7 @@ public partial class MainWindow : Window
             try { await Manager.DeleteAsync(item.Id, deleteFiles); }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, "Vexrin", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }
@@ -572,7 +572,7 @@ public partial class MainWindow : Window
         if (RiskyExtensions.Contains(Path.GetExtension(item.FinalPath)))
         {
             var answer = MessageBox.Show(this,
-                "This is a program or script file. Fetchly does not scan downloads for malware.\n\n" +
+                "This is a program or script file. Vexrin does not scan downloads for malware.\n\n" +
                 "Tip: right-click the file in Explorer and choose \"Scan with Microsoft Defender\" before running it.\n\n" +
                 "Open it anyway?",
                 "Security warning", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
@@ -720,7 +720,7 @@ public partial class MainWindow : Window
             var extensionPath = Path.Combine(AppContext.BaseDirectory, "extension");
             if (!Directory.Exists(extensionPath))
             {
-                Info("The Fetchly browser extension folder was not found. Reinstall Fetchly or run the latest installer.");
+                Info("The Vexrin browser extension folder was not found. Reinstall Vexrin or run the latest installer.");
                 return;
             }
 
@@ -761,6 +761,12 @@ public partial class MainWindow : Window
         return "edge";
     }
 
+    private void Pulse_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new IntelligenceWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Options_Click(object sender, RoutedEventArgs e) => new OptionsWindow { Owner = this }.ShowDialog();
 
     private void Scheduler_Click(object sender, RoutedEventArgs e) => new SchedulerWindow { Owner = this }.ShowDialog();
@@ -778,5 +784,5 @@ public partial class MainWindow : Window
     }
 
     private void Info(string message) =>
-        MessageBox.Show(this, message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(this, message, "Vexrin", MessageBoxButton.OK, MessageBoxImage.Information);
 }
