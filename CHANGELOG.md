@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7
+- Fixed the Edge extension manifest public key so the packaged extension keeps the existing stable ID.
+- Release packaging now verifies that `manifest.json` produces the checked-in extension ID before creating the Edge ZIP.
+- Improved browser download interception and redirect-aware download detection.
+- Added intelligent page-wide download-link discovery.
+
 ## 1.2.0
 - New interface: a left navigation sidebar (library views with live counts), a quieter table with file-type icons, a single add-link bar, slim progress bars and an empty state. Warm paper and graphite palettes, four accent colors (Options > Appearance), Inter typography and Fluent icons. The sidebar collapses to icons and the table drops columns on narrow windows. Every dialog uses the same design system.
 - YouTube: fixed downloads that appeared to run forever when a tool download stalled. Transfers now time out after 30 seconds without data, retry, and report MB and percent; a log (Options > Open log) records what yt-dlp did.
