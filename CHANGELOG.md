@@ -4,6 +4,7 @@
 - Fixed the Edge extension manifest public key so the packaged extension keeps the existing stable ID.
 - Release packaging now verifies that `manifest.json` produces the checked-in extension ID before creating the Edge ZIP.
 - Release workflow hardened to build and publish the corrected extension package.
+- 0.7 is built from this validated release branch.
 - Improved browser download interception and redirect-aware download detection.
 - Added intelligent page-wide download-link discovery.
 
