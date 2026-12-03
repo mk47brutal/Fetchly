@@ -1,4 +1,4 @@
-; Inno Setup script for Fetchly. Build with scripts\build-installer.ps1 (it passes /DAppVersion and /DSourceDir).
+; Inno Setup script for Vexrin. Build with scripts\build-installer.ps1.
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
@@ -8,21 +8,21 @@
 
 [Setup]
 AppId={{6F3C2A58-91B4-4E7D-A0C5-3B8E1D27F4A9}
-AppName=Fetchly
+AppName=Vexrin
 AppVersion={#AppVersion}
-AppVerName=Fetchly {#AppVersion}
-AppPublisher=Fetchly
-DefaultDirName={autopf}\Fetchly
-DefaultGroupName=Fetchly
+AppVerName=Vexrin {#AppVersion}
+AppPublisher=Vexrin
+DefaultDirName={autopf}\Vexrin
+DefaultGroupName=Vexrin
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\src\DownloadManager.App\Assets\app.ico
-UninstallDisplayIcon={app}\Fetchly.exe
-UninstallDisplayName=Fetchly
+UninstallDisplayIcon={app}\Vexrin.exe
+UninstallDisplayName=Vexrin
 OutputDir={#SourceDir}\installer
-OutputBaseFilename=Fetchly-Setup-{#AppVersion}
+OutputBaseFilename=Vexrin-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -33,34 +33,33 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
-Name: "browserintegration"; Description: "Set up Fetchly in your default Chromium browser"; Flags: checkedonce
+Name: "browserintegration"; Description: "Set up Vexrin in your default Chromium browser"; Flags: checkedonce
 
 [Files]
-Source: "{#SourceDir}\Fetchly.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\Fetchly.NativeHost.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\Vexrin.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\Vexrin.NativeHost.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\scripts\register-native-host.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\setup-browser-extension.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Registry]
-; Edge external-extension registration. Edge fetches this extension from the
-; Microsoft Edge Add-ons store at first browser start after installation.
+; Edge external-extension registration.
 Root: HKLM; Subkey: "Software\Microsoft\Edge\Extensions\cbafdifjimnbobpngmfljjlhnaklfkpe"; ValueType: string; ValueName: "update_url"; ValueData: "https://edge.microsoft.com/extensionwebstorebase/v1/crx"; Flags: uninsdeletekey
 
 [Icons]
-Name: "{group}\Fetchly"; Filename: "{app}\Fetchly.exe"
-Name: "{group}\Fetchly browser extension folder"; Filename: "{app}\extension"
-Name: "{group}\Uninstall Fetchly"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Fetchly"; Filename: "{app}\Fetchly.exe"; Tasks: desktopicon
+Name: "{group}\Vexrin"; Filename: "{app}\Vexrin.exe"
+Name: "{group}\Vexrin browser extension folder"; Filename: "{app}\extension"
+Name: "{group}\Uninstall Vexrin"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Vexrin"; Filename: "{app}\Vexrin.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"""; \
-  Flags: runhidden; StatusMsg: "Connecting Fetchly to Chrome, Edge and Brave..." 
+  Flags: runhidden; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup-browser-extension.ps1"" -ExtensionPath ""{app}\extension"""; \
   Flags: postinstall; Tasks: browserintegration; StatusMsg: "Opening browser extension setup..."
-Filename: "{app}\Fetchly.exe"; Description: "Launch Fetchly"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Vexrin.exe"; Description: "Launch Vexrin"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "powershell.exe"; \
@@ -68,30 +67,29 @@ Filename: "powershell.exe"; \
   Flags: runhidden; RunOnceId: "UnregisterNativeHost"
 
 [Code]
-// Closing Fetchly's window only hides it in the tray, so stop the process before files are replaced or removed.
-procedure StopFetchly();
+procedure StopVexrin();
 var
   ResultCode: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Fetchly.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Fetchly.NativeHost.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Vexrin.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Vexrin.NativeHost.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  StopFetchly();
+  StopVexrin();
   Result := '';
 end;
 
 function InitializeUninstall(): Boolean;
 begin
-  StopFetchly();
+  StopVexrin();
   Result := True;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
-    // Remove "Start with Windows" if the user had turned it on. Downloads and settings in %LocalAppData%\Fetchly are kept.
-    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Fetchly');
+    // Remove Start with Windows if the user had turned it on. Downloads and settings in %LocalAppData%\Vexrin are kept.
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Vexrin');
 end;
