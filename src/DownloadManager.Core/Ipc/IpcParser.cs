@@ -3,13 +3,21 @@ using System.Text.Json;
 
 namespace DownloadManager.Core.Ipc;
 
-public sealed record AddDownloadRequest(Uri Url, string? FileName, string Source, string? Referrer = null, string? Media = null);
+public sealed record AddDownloadRequest(
+    Uri Url,
+    string? FileName,
+    string Source,
+    string? Referrer = null,
+    string? Media = null,
+    string? CookieHeader = null,
+    string? UserAgent = null,
+    string? Mime = null);
 
 /// <summary>Strict validation of everything that arrives from outside the process.</summary>
 public static class IpcParser
 {
     private static readonly HashSet<string> AddDownloadFields =
-        new(StringComparer.Ordinal) { "url", "fileName", "referrer", "source", "media" };
+        new(StringComparer.Ordinal) { "url", "fileName", "referrer", "source", "media", "cookieHeader", "userAgent", "mime" };
 
     /// <summary>Parses and validates the envelope. <paramref name="id"/> is set whenever it could be read, so errors can echo it.</summary>
     public static bool TryParse(
@@ -129,7 +137,33 @@ public static class IpcParser
             media = mediaEl.GetString();
         }
 
-        result = new AddDownloadRequest(uri, fileName, source, referrer, media);
+        string? cookieHeader = null;
+        if (payload.TryGetProperty("cookieHeader", out var cookieEl) && cookieEl.ValueKind == JsonValueKind.String)
+        {
+            cookieHeader = cookieEl.GetString();
+            if (cookieHeader is { Length: > 16384 })
+            { error = new("invalid_cookie_header", "'cookieHeader' is too large."); return false; }
+            if (cookieHeader is not null && cookieHeader.Any(char.IsControl))
+            { error = new("invalid_cookie_header", "'cookieHeader' contains invalid characters."); return false; }
+        }
+
+        string? userAgent = null;
+        if (payload.TryGetProperty("userAgent", out var uaEl) && uaEl.ValueKind == JsonValueKind.String)
+        {
+            userAgent = uaEl.GetString();
+            if (userAgent is { Length: > 512 })
+            { error = new("invalid_user_agent", "'userAgent' is too long."); return false; }
+        }
+
+        string? mime = null;
+        if (payload.TryGetProperty("mime", out var mimeEl) && mimeEl.ValueKind == JsonValueKind.String)
+        {
+            mime = mimeEl.GetString();
+            if (mime is { Length: > 256 })
+            { error = new("invalid_mime", "'mime' is too long."); return false; }
+        }
+
+        result = new AddDownloadRequest(uri, fileName, source, referrer, media, cookieHeader, userAgent, mime);
         return true;
     }
 

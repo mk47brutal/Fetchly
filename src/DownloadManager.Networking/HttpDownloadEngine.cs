@@ -133,6 +133,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
 
             if (resuming)
             {
+                EnsureNotWebPage(response, item);
                 if (item.TotalBytes < 0 && response.Content.Headers.ContentRange?.Length is long total)
                     item.TotalBytes = total;
             }
@@ -221,7 +222,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
     private async Task<bool> TryPlanSegmentsAsync(DownloadItem item, Uri uri, CancellationToken ct)
     {
         using var probe = new HttpRequestMessage(HttpMethod.Get, uri);
-        ApplyReferrer(probe, item);
+        ApplyBrowserContext(probe, item);
         probe.Headers.Range = new RangeHeaderValue(0, 0);
         using var response = await _http.SendAsync(probe, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 
@@ -354,7 +355,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
     {
         var from = seg.Start + have;
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        ApplyReferrer(request, item);
+        ApplyBrowserContext(request, item);
         request.Headers.Range = new RangeHeaderValue(from, seg.End);
         var validator = BuildIfRange(item);
         if (validator is not null) request.Headers.IfRange = validator;
@@ -461,7 +462,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
     private static HttpRequestMessage BuildRequest(Uri uri, DownloadItem item, long offset)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        ApplyReferrer(request, item);
+        ApplyBrowserContext(request, item);
         if (offset > 0)
         {
             request.Headers.Range = new RangeHeaderValue(offset, null);
@@ -471,9 +472,19 @@ public sealed class HttpDownloadEngine : IDownloadEngine
         return request;
     }
 
-    private static void ApplyReferrer(HttpRequestMessage request, DownloadItem item)
+    private static void ApplyBrowserContext(HttpRequestMessage request, DownloadItem item)
     {
-        if (!string.IsNullOrEmpty(item.Referrer) && Uri.TryCreate(item.Referrer, UriKind.Absolute, out var referrer))
+        if (!string.IsNullOrWhiteSpace(item.BrowserUserAgent))
+        {
+            request.Headers.UserAgent.Clear();
+            request.Headers.UserAgent.ParseAdd(item.BrowserUserAgent);
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.BrowserCookieHeader))
+            request.Headers.TryAddWithoutValidation("Cookie", item.BrowserCookieHeader);
+
+        if (!string.IsNullOrEmpty(item.Referrer) &&
+            Uri.TryCreate(item.Referrer, UriKind.Absolute, out var referrer))
             request.Headers.Referrer = referrer;
     }
 
@@ -487,6 +498,10 @@ public sealed class HttpDownloadEngine : IDownloadEngine
         if (!string.Equals(type, "text/html", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(type, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
             return;
+
+        if (string.Equals(response.Content.Headers.ContentDisposition?.DispositionType, "attachment", StringComparison.OrdinalIgnoreCase))
+            return;
+
 
         var ext = Path.GetExtension(item.FileName);
         if (ext.Equals(".html", StringComparison.OrdinalIgnoreCase) ||

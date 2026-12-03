@@ -113,6 +113,21 @@ chrome.webRequest.onBeforeRedirect.addListener(
   ['responseHeaders'],
 );
 
+async function getBrowserCookieHeader(url) {
+  if (!isHttpUrl(url) || !chrome.cookies?.getAll) return undefined;
+  try {
+    const cookies = await chrome.cookies.getAll({ url });
+    if (!cookies.length) return undefined;
+    const header = cookies
+      .filter((c) => c?.name && typeof c.value === 'string')
+      .map((c) => `${c.name}=${c.value}`)
+      .join('; ');
+    return header ? header.slice(0, 16384) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function interceptBrowserDownload(item) {
   if (!item || handledDownloads.has(item.id)) return;
   const settings = await loadSettings();
@@ -123,21 +138,27 @@ async function interceptBrowserDownload(item) {
   handledDownloads.add(item.id);
   pendingDownloads.delete(item.id);
 
-  try {
-    await chrome.downloads.cancel(item.id);
-    await chrome.downloads.erase({ id: item.id });
-  } catch {
-    // The browser may have completed/cancelled it between evaluation and cancellation.
-  }
-
+  const cookieUrl = verdict.url;
+  const cookieHeader = await getBrowserCookieHeader(cookieUrl);
   const result = await sendCommand('add_download', {
     url: verdict.url,
     source: 'browser',
     ...(verdict.referrer ? { referrer: verdict.referrer } : {}),
     ...(verdict.fileName ? { fileName: verdict.fileName } : {}),
+    ...(cookieHeader ? { cookieHeader } : {}),
+    ...(navigator.userAgent ? { userAgent: navigator.userAgent } : {}),
+    ...(item.mime ? { mime: item.mime } : {}),
   });
 
   if (result.ok) {
+    // Keep the browser download alive until Fetchly has accepted the request.
+    // If the native host/app is unavailable, the original browser transfer is untouched.
+    try {
+      await chrome.downloads.cancel(item.id);
+      await chrome.downloads.erase({ id: item.id });
+    } catch {
+      // The browser may have completed/cancelled it between evaluation and cancellation.
+    }
     if (settings.notifyOnSend) {
       notify(
         result.data.duplicate ? 'Already in Fetchly' : 'Sent to Fetchly',
@@ -149,9 +170,9 @@ async function interceptBrowserDownload(item) {
 
   handledDownloads.delete(item.id);
   if (settings.fallbackToBrowser) {
-    try { await chrome.downloads.download({ url: verdict.url }); } catch { /* user can retry */ }
-    notify('Fetchly unavailable - downloading in the browser', describeError(result.error));
+    notify('Fetchly unavailable - continuing in the browser', describeError(result.error));
   } else {
+    try { await chrome.downloads.cancel(item.id); } catch { /* browser may already be done */ }
     notify('Download not started', describeError(result.error));
   }
 }

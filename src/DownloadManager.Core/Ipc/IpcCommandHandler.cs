@@ -99,7 +99,15 @@ public sealed class IpcCommandHandler
                 if (existing is not null)
                     return IpcResponse.Success(req.Id, Describe(existing, duplicate: true));
 
-                var item = await _manager.AddAsync(url, fileName: add.FileName, referrer: add.Referrer, mediaFormat: add.Media, ct: ct).ConfigureAwait(false);
+                var item = await _manager.AddAsync(
+                    url,
+                    fileName: add.FileName,
+                    referrer: add.Referrer,
+                    mediaFormat: add.Media,
+                    browserCookieHeader: add.CookieHeader,
+                    browserUserAgent: add.UserAgent,
+                    browserMime: add.Mime,
+                    ct: ct).ConfigureAwait(false);
                 _log.LogInformation("Accepted download {Id} from {Source} ({Url})", item.Id, add.Source, UrlValidator.Redact(url));
                 return IpcResponse.Success(req.Id, Describe(item, duplicate: false));
             }
