@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds a release: Fetchly-Setup-<version>.exe (installer) and Fetchly-<version>-portable.zip in artifacts\installer.
+  Builds a release: Vexrin-Setup-<version>.exe (installer) and Vexrin-<version>-portable.zip in artifacts\installer.
 .EXAMPLE
   .\scripts\build-installer.ps1
   .\scripts\build-installer.ps1 -SkipBuild     # reuse the existing artifacts folder
@@ -18,30 +18,29 @@ $outDir = Join-Path $artifacts 'installer'
 $csproj = Join-Path $root 'src\DownloadManager.App\DownloadManager.App.csproj'
 $version = ([xml](Get-Content $csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if (-not $version) { throw "No <Version> found in $csproj" }
-Write-Host "Fetchly version $version" -ForegroundColor Cyan
+Write-Host "Vexrin version $version" -ForegroundColor Cyan
 
 if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'build-exe.ps1') }
-foreach ($f in 'Fetchly.exe', 'Fetchly.NativeHost.exe', 'extension\manifest.json') {
+foreach ($f in 'Vexrin.exe', 'Vexrin.NativeHost.exe', 'extension\manifest.json') {
     if (-not (Test-Path (Join-Path $artifacts $f))) { throw "Missing $f in $artifacts. Run without -SkipBuild." }
 }
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 # ---- portable zip ----
 Write-Host 'Creating portable zip...' -ForegroundColor Cyan
-$stage = Join-Path ([IO.Path]::GetTempPath()) "fetchly-portable-$version"
+$stage = Join-Path ([IO.Path]::GetTempPath()) "vexrin-portable-$version"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
-Copy-Item (Join-Path $artifacts 'Fetchly.exe') $stage
-Copy-Item (Join-Path $artifacts 'Fetchly.NativeHost.exe') $stage
+Copy-Item (Join-Path $artifacts 'Vexrin.exe') $stage
+Copy-Item (Join-Path $artifacts 'Vexrin.NativeHost.exe') $stage
 Copy-Item (Join-Path $artifacts 'extension') (Join-Path $stage 'extension') -Recurse
 Copy-Item (Join-Path $PSScriptRoot 'register-native-host.ps1') $stage
 Copy-Item (Join-Path $PSScriptRoot 'setup-browser-extension.ps1') $stage
-$zip = Join-Path $outDir "Fetchly-$version-portable.zip"
+$zip = Join-Path $outDir "Vexrin-$version-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
 
-# ---- installer (Inno Setup) ----
 function Find-Iscc {
     $candidates = @(
         (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
@@ -65,7 +64,7 @@ if ($iscc) {
     Write-Host 'Building installer...' -ForegroundColor Cyan
     & $iscc "/DAppVersion=$version" "/DSourceDir=$artifacts" (Join-Path $root 'installer\Fetchly.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
-    Write-Host "`nInstaller: $(Join-Path $outDir "Fetchly-Setup-$version.exe")" -ForegroundColor Green
+    Write-Host "`nInstaller: $(Join-Path $outDir "Vexrin-Setup-$version.exe")" -ForegroundColor Green
 }
 else {
     Write-Warning 'Inno Setup was not found, so only the portable zip was built. Install it from https://jrsoftware.org/isdl.php and run this script again.'
