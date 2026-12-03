@@ -42,7 +42,7 @@ public partial class IntelligenceWindow : Window
         DetailsText.Text = $"Active: {active.Count}    Queued: {queued}    Failed: {items.Count(i => i.Status == DownloadStatus.Failed)}    Range-capable: {ranged}    Total history: {items.Count}";
     }
 
-    private static string FormatSpeed(long bytesPerSecond)
+    private static string FormatSpeed(double bytesPerSecond)
     {
         if (bytesPerSecond < 1024) return $"{bytesPerSecond} B/s";
         if (bytesPerSecond < 1024 * 1024) return $"{bytesPerSecond / 1024d:0.0} KB/s";
