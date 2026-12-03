@@ -5,7 +5,7 @@ import { evaluateDownload, uniqueHttpUrls, isStreamingManifest, isHttpUrl } from
 import { sendCommand, describeError } from './lib/native.js';
 import { classifyResponse, pickBest } from './lib/media-sniffer.js';
 import { record, clear, getCaptures } from './lib/captures.js';
-import { collectMediaOnPage, collectSelectedLinks } from './lib/page-scan.js';
+import { collectMediaOnPage, collectSelectedLinks, collectDownloadLinksOnPage } from './lib/page-scan.js';
 import { YOUTUBE_FORMATS, YOUTUBE_URL_PATTERNS, canonicalYouTubeUrl, isYouTubeVideoUrl, normalizeYouTubeFormat } from './lib/youtube.js';
 
 const MENU = Object.freeze({
@@ -13,6 +13,7 @@ const MENU = Object.freeze({
   media: 'fetchly-media',
   selection: 'fetchly-selection',
   page: 'fetchly-page',
+  pageLinks: 'fetchly-page-links',
   ytPage: 'fetchly-yt-page',
   ytLink: 'fetchly-yt-link',
 });
@@ -27,8 +28,8 @@ function createMenus() {
     chrome.contextMenus.create({ id: MENU.media, title: 'Download media with Fetchly', contexts: ['video', 'audio'] });
     chrome.contextMenus.create({ id: MENU.selection, title: 'Download links in selection with Fetchly', contexts: ['selection'] });
     chrome.contextMenus.create({ id: MENU.page, title: 'Find downloadable media on this page', contexts: ['page'] });
+    chrome.contextMenus.create({ id: MENU.pageLinks, title: 'Find downloadable links on this page', contexts: ['page'] });
 
-    // YouTube: one parent per context, one child per quality. Child ids look like "fetchly-yt-page|720".
     chrome.contextMenus.create({
       id: MENU.ytPage, title: 'Download this YouTube video with Fetchly', contexts: ['page'],
       documentUrlPatterns: [...YOUTUBE_URL_PATTERNS],
@@ -47,23 +48,87 @@ function createMenus() {
 
 chrome.runtime.onInstalled.addListener((details) => {
   createMenus();
-  // Integration is opt-in: show the settings page once so the user can decide.
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
 });
 
 // ---------------------------------------------------------------------------
-// Automatic interception of browser downloads
+// Intelligent browser-download interception
 // ---------------------------------------------------------------------------
-chrome.downloads.onCreated.addListener(async (item) => {
+// Recent response metadata lets the detector see server evidence that is not present on
+// chrome.downloads.DownloadItem, especially Content-Disposition and the final MIME type.
+const responseHints = new Map();
+const handledDownloads = new Set();
+const pendingDownloads = new Map();
+const MAX_RESPONSE_HINTS = 800;
+const RESPONSE_HINT_TTL_MS = 60_000;
+
+function headerValue(headers, name) {
+  const wanted = name.toLowerCase();
+  return (headers ?? []).find((h) => String(h?.name ?? '').toLowerCase() === wanted)?.value ?? '';
+}
+
+function rememberResponse(url, headers) {
+  if (!isHttpUrl(url)) return;
+  const contentType = headerValue(headers, 'content-type');
+  const contentDisposition = headerValue(headers, 'content-disposition');
+  const contentLength = Number(headerValue(headers, 'content-length'));
+  responseHints.set(url, {
+    mime: contentType,
+    contentDisposition,
+    size: Number.isFinite(contentLength) && contentLength > 0 ? contentLength : -1,
+    seenAt: Date.now(),
+  });
+
+  if (responseHints.size > MAX_RESPONSE_HINTS) {
+    const oldest = [...responseHints.entries()]
+      .sort((a, b) => a[1].seenAt - b[1].seenAt)
+      .slice(0, Math.ceil(MAX_RESPONSE_HINTS * 0.2));
+    for (const [key] of oldest) responseHints.delete(key);
+  }
+}
+
+function getResponseHint(url) {
+  const hint = responseHints.get(url);
+  if (!hint) return undefined;
+  if (Date.now() - hint.seenAt > RESPONSE_HINT_TTL_MS) {
+    responseHints.delete(url);
+    return undefined;
+  }
+  return hint;
+}
+
+chrome.webRequest.onHeadersReceived.addListener(
+  (details) => rememberResponse(details.url, details.responseHeaders),
+  { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame', 'xmlhttprequest', 'other', 'media'] },
+  ['responseHeaders'],
+);
+
+chrome.webRequest.onBeforeRedirect.addListener(
+  (details) => {
+    // Keep the redirecting response metadata attached to the original URL as well.
+    // This helps signed-download chains where the browser changes URL before onCreated.
+    rememberResponse(details.url, details.responseHeaders);
+  },
+  { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame', 'xmlhttprequest', 'other'] },
+  ['responseHeaders'],
+);
+
+async function interceptBrowserDownload(item) {
+  if (!item || handledDownloads.has(item.id)) return;
   const settings = await loadSettings();
-  const verdict = evaluateDownload(item, settings);
+  const hint = getResponseHint(item.finalUrl) ?? getResponseHint(item.url);
+  const verdict = evaluateDownload(item, settings, hint);
   if (!verdict.intercept) return;
 
-  // Stop the browser's own copy first so the file is never downloaded twice.
+  handledDownloads.add(item.id);
+  pendingDownloads.delete(item.id);
+
   try {
     await chrome.downloads.cancel(item.id);
     await chrome.downloads.erase({ id: item.id });
-  } catch { /* already finished or gone */ }
+  } catch {
+    // The browser may have completed/cancelled it between evaluation and cancellation.
+  }
 
   const result = await sendCommand('add_download', {
     url: verdict.url,
@@ -71,20 +136,57 @@ chrome.downloads.onCreated.addListener(async (item) => {
     ...(verdict.referrer ? { referrer: verdict.referrer } : {}),
     ...(verdict.fileName ? { fileName: verdict.fileName } : {}),
   });
+
   if (result.ok) {
     if (settings.notifyOnSend) {
-      notify(result.data.duplicate ? 'Already in Fetchly' : 'Sent to Fetchly', result.data.fileName || 'Download added');
+      notify(
+        result.data.duplicate ? 'Already in Fetchly' : 'Sent to Fetchly',
+        result.data.fileName || verdict.fileName || 'Download added',
+      );
     }
     return;
   }
 
+  handledDownloads.delete(item.id);
   if (settings.fallbackToBrowser) {
-    // The re-download is flagged byExtensionId, so evaluateDownload skips it - no loop.
     try { await chrome.downloads.download({ url: verdict.url }); } catch { /* user can retry */ }
     notify('Fetchly unavailable - downloading in the browser', describeError(result.error));
   } else {
     notify('Download not started', describeError(result.error));
   }
+}
+
+function scheduleRecheck(itemId) {
+  if (pendingDownloads.has(itemId) || handledDownloads.has(itemId)) return;
+  const timer = setTimeout(async () => {
+    pendingDownloads.delete(itemId);
+    try {
+      const [item] = await chrome.downloads.search({ id: itemId });
+      if (item) await interceptBrowserDownload(item);
+    } catch { /* download may have disappeared */ }
+  }, 350);
+  pendingDownloads.set(itemId, timer);
+}
+
+chrome.downloads.onCreated.addListener((item) => {
+  // Evaluate immediately for obvious attachments, then re-check after the browser resolves
+  // filename/finalUrl/MIME metadata. This catches signed URLs without stealing ordinary pages.
+  interceptBrowserDownload(item);
+  scheduleRecheck(item.id);
+});
+
+chrome.downloads.onChanged.addListener((delta) => {
+  if (handledDownloads.has(delta.id)) return;
+  if (delta.finalUrl || delta.filename || delta.mime || delta.fileSize || delta.state) {
+    scheduleRecheck(delta.id);
+  }
+});
+
+chrome.downloads.onErased.addListener((id) => {
+  handledDownloads.delete(id);
+  const timer = pendingDownloads.get(id);
+  if (timer) clearTimeout(timer);
+  pendingDownloads.delete(id);
 });
 
 // ---------------------------------------------------------------------------
@@ -112,7 +214,6 @@ chrome.webRequest.onResponseStarted.addListener(
   ['responseHeaders'],
 );
 
-// A new page in the tab starts a fresh list.
 chrome.webNavigation?.onCommitted?.addListener((d) => {
   if (d.frameId === 0) { clear(d.tabId).then(() => refreshBadge(d.tabId)); }
 });
@@ -124,14 +225,13 @@ chrome.tabs.onRemoved.addListener((tabId) => { clear(tabId); });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || msg?.type !== 'fetchly-download') return false;
   handlePageButton(msg, sender).then(sendResponse, () => sendResponse({ ok: false, message: 'Something went wrong.' }));
-  return true; // reply asynchronously
+  return true;
 });
 
 async function handlePageButton(msg, sender) {
   const settings = await loadSettings();
   if (!settings.enabled) return { ok: false, message: 'Fetchly integration is off.' };
 
-  // On YouTube the player is a blob: stream, so hand the video page to Fetchly's YouTube downloader instead.
   if (msg.kind !== 'image') {
     const pageUrl = [msg.pageUrl, sender.tab?.url].find((u) => isYouTubeVideoUrl(u));
     if (pageUrl) {
@@ -142,7 +242,6 @@ async function handlePageButton(msg, sender) {
 
   let url = isHttpUrl(msg.url) ? msg.url : '';
   if (!url || isStreamingManifest(url)) {
-    // blob: / streaming player: use the real file the page loaded, if we saw one.
     const kind = msg.kind === 'image' ? undefined : 'video';
     const best = kind ? pickBest((await getCaptures(sender.tab?.id)).items, kind) ?? pickBest((await getCaptures(sender.tab?.id)).items, 'audio') : undefined;
     if (!best) {
@@ -159,10 +258,6 @@ async function handlePageButton(msg, sender) {
   return { ok: false, message: describeError(r.error) };
 }
 
-// ---------------------------------------------------------------------------
-// YouTube
-// ---------------------------------------------------------------------------
-/** Sends one YouTube video to Fetchly. Resolves to { ok, message } (the message is short and ready to show). */
 async function sendYouTube(url, format, source) {
   const link = canonicalYouTubeUrl(url);
   if (!link) return { ok: false, message: 'This is not a YouTube video link.' };
@@ -172,9 +267,6 @@ async function sendYouTube(url, format, source) {
   return { ok: false, message: describeError(r.error) };
 }
 
-// ---------------------------------------------------------------------------
-// Context menus
-// ---------------------------------------------------------------------------
 async function sendUrls(urls, source, referrer) {
   const settings = await loadSettings();
   if (!settings.enabled) {
@@ -217,7 +309,7 @@ async function runScan(tabId, func) {
     const [injection] = await chrome.scripting.executeScript({ target: { tabId }, func });
     return injection?.result;
   } catch {
-    return undefined; // restricted page (chrome://, Web Store, PDF viewer...)
+    return undefined;
   }
 }
 
@@ -272,6 +364,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       const scan = tab?.id != null ? await runScan(tab.id, collectMediaOnPage) : undefined;
       if (scan?.urls?.length) await sendUrls(scan.urls, 'page-scan');
       else notify('No downloadable media', explainNoMedia(scan));
+      break;
+    }
+
+    case MENU.pageLinks: {
+      const links = tab?.id != null ? await runScan(tab.id, collectDownloadLinksOnPage) : undefined;
+      if (links?.length) await sendUrls(links, 'page-links', tab?.url);
+      else notify('No likely downloads found', 'Fetchly did not find links that look like files or download endpoints.');
       break;
     }
   }

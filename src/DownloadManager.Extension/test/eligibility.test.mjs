@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateDownload, isExcluded, normalizeSite, isHttpUrl, uniqueHttpUrls, isStreamingManifest } from '../lib/eligibility.js';
+import {
+  evaluateDownload, isExcluded, normalizeSite, isHttpUrl, uniqueHttpUrls, isStreamingManifest,
+  parseContentDisposition, scoreDownload,
+} from '../lib/eligibility.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/settings.js';
 
 const on = { ...DEFAULT_SETTINGS, enabled: true };
@@ -40,7 +43,7 @@ test('excluded sites match host, subdomains, redirect target and referrer', () =
   assert.equal(evaluateDownload(item(), s).reason, 'excluded-site');
   assert.equal(evaluateDownload(item({ url: 'https://dl.other.net/a.zip', referrer: 'https://www.example.com/page' }), s).reason, 'excluded-site');
   assert.equal(evaluateDownload(item({ url: 'https://other.net/a.zip', finalUrl: 'https://cdn.example.com/a.zip' }), s).reason, 'excluded-site');
-  assert.equal(evaluateDownload(item({ url: 'https://notexample.com/a.zip' }), s).intercept, true); // no partial-suffix match
+  assert.equal(evaluateDownload(item({ url: 'https://notexample.com/a.zip' }), s).intercept, true);
 });
 
 test('minimum size filter only applies when the size is known', () => {
@@ -81,10 +84,56 @@ test('url helpers', () => {
   assert.equal(isStreamingManifest('https://a.com/v.mp4'), false);
 });
 
-test('HTML pages are left to the browser, real files are not', () => {
-  assert.equal(evaluateDownload(item({ mime: 'text/html; charset=utf-8' }), on).reason, 'web-page');
+test('HTML pages are left to the browser unless other strong download evidence exists', () => {
+  assert.equal(evaluateDownload(item({ mime: 'text/html; charset=utf-8' }), on).reason, 'low-confidence');
   assert.equal(evaluateDownload(item({ mime: 'application/x-rar-compressed' }), on).intercept, true);
   assert.equal(evaluateDownload(item({ mime: '' }), on).intercept, true);
+});
+
+test('Content-Disposition attachment can identify extensionless downloads', () => {
+  const parsed = parseContentDisposition('attachment; filename="release.bin"');
+  assert.equal(parsed.attachment, true);
+  assert.equal(parsed.fileName, 'release.bin');
+
+  const v = evaluateDownload(
+    item({ url: 'https://downloads.example.com/get?id=123', filename: 'get' }),
+    on,
+    { mime: 'text/html', contentDisposition: 'attachment; filename="release.bin"', size: 12 * 1024 * 1024 },
+  );
+  assert.equal(v.intercept, true);
+  assert.equal(v.fileName, 'release.bin');
+});
+
+test('signed redirects and download-style endpoints accumulate confidence', () => {
+  const v = evaluateDownload(
+    item({
+      url: 'https://site.example/download?id=123',
+      finalUrl: 'https://cdn.example.net/a9f7c1',
+      filename: 'a9f7c1',
+      fileSize: 20 * 1024 * 1024,
+      mime: 'application/octet-stream',
+    }),
+    on,
+  );
+  assert.equal(v.intercept, true);
+  assert.equal(v.reason, 'high-confidence');
+  assert.ok(v.score >= 55);
+});
+
+test('low-confidence ordinary HTML navigation is not captured', () => {
+  const v = evaluateDownload(
+    item({ url: 'https://example.com/login', finalUrl: 'https://example.com/login', filename: 'login.html', mime: 'text/html', fileSize: -1 }),
+    on,
+  );
+  assert.equal(v.intercept, false);
+  assert.equal(v.reason, 'low-confidence');
+});
+
+test('score exposes independent signals for diagnostics', () => {
+  const v = scoreDownload(item({ filename: 'installer.exe', mime: 'application/octet-stream', fileSize: 5 * 1024 * 1024 }), undefined);
+  assert.ok(v.score >= 55);
+  assert.ok(v.reasons.includes('file-extension'));
+  assert.ok(v.reasons.includes('binary-mime'));
 });
 
 test('referrer and browser file name are passed along when valid', () => {

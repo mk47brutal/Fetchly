@@ -1,5 +1,5 @@
-// These two functions are injected into the page with chrome.scripting.executeScript, so each must be
-// completely self-contained (no references to anything outside its own body).
+// Page scanners injected with chrome.scripting.executeScript.
+// Each exported function is self-contained because it executes inside the target page.
 
 export function collectMediaOnPage() {
   const result = { urls: [], blobCount: 0, manifestCount: 0, drm: false };
@@ -39,5 +39,41 @@ export function collectSelectedLinks() {
     } catch { /* ignore */ }
     if (urls.length >= 50) break;
   }
+  return urls;
+}
+
+/**
+ * Finds links that look like actual files/download endpoints without sending every
+ * navigation link on a page. This is deliberately heuristic: the native downloader
+ * still performs the authoritative request later.
+ */
+export function collectDownloadLinksOnPage() {
+  const urls = [];
+  const seen = new Set();
+  const fileExt = /\.(7z|apk|avi|bin|bz2|cab|csv|deb|dmg|docx?|epub|exe|flac|gif|gz|iso|jar|jpeg|jpg|m4a|m4v|mkv|mov|mp3|mp4|msi|ods|odt|ogg|pdf|pkg|png|pptx?|rar|rpm|tar|tgz|torrent|txt|wav|webm|webp|xls[xm]?|zip|zst)(?:[?#]|$)/i;
+  const endpoint = /(?:^|[/?=&_-])(download|downloads|attachment|attachments|export|raw|file|fetch|serve)(?:[/?=&_.-]|$)/i;
+  const add = (raw, score) => {
+    if (!raw || score < 2) return;
+    try {
+      const u = new URL(raw, document.baseURI);
+      if (!/^https?:$/.test(u.protocol) || seen.has(u.href)) return;
+      seen.add(u.href);
+      urls.push(u.href);
+    } catch { /* ignore */ }
+  };
+
+  for (const a of document.querySelectorAll('a[href], area[href]')) {
+    const href = a.href;
+    if (!href) continue;
+    let score = 0;
+    if (a.hasAttribute('download')) score += 4;
+    if (fileExt.test(href)) score += 3;
+    if (endpoint.test(new URL(href, document.baseURI).pathname + new URL(href, document.baseURI).search)) score += 2;
+    const text = (a.textContent || a.getAttribute('aria-label') || a.title || '').trim();
+    if (/\b(download|save|export|attachment|direct)\b/i.test(text)) score += 2;
+    add(href, score);
+    if (urls.length >= 100) break;
+  }
+
   return urls;
 }
