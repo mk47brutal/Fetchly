@@ -502,10 +502,6 @@ public sealed class HttpDownloadEngine : IDownloadEngine
         if (string.Equals(response.Content.Headers.ContentDisposition?.DispositionType, "attachment", StringComparison.OrdinalIgnoreCase))
             return;
 
-        var browserMime = item.BrowserMime?.Split(';', 2)[0].Trim();
-        if (string.Equals(browserMime, "text/html", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(browserMime, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
-            return;
 
         var ext = Path.GetExtension(item.FileName);
         if (ext.Equals(".html", StringComparison.OrdinalIgnoreCase) ||
