@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8 — Browser-session download reliability
+- Preserve the browser's final download URL, referrer, MIME and transient session cookies when handing downloads to Fetchly.
+- Do not cancel the browser's original download until the native host has accepted the Fetchly request.
+- Detect HTML landing/login responses before writing them as completed files, while honoring explicit file attachments.
+- Reuse browser-compatible headers for redirects, resume requests and segmented ranges.
+- Added regression coverage for browser cookie/user-agent propagation and web-page responses.
+
 ## 0.7 — Browser integration fix
 - Fixed the Edge extension manifest public key so the packaged extension keeps the existing stable ID.
 - Release packaging now verifies that `manifest.json` produces the checked-in extension ID before creating the Edge ZIP.
