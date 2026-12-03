@@ -5,7 +5,7 @@ import { evaluateDownload, uniqueHttpUrls, isStreamingManifest, isHttpUrl } from
 import { sendCommand, describeError } from './lib/native.js';
 import { classifyResponse, pickBest } from './lib/media-sniffer.js';
 import { record, clear, getCaptures } from './lib/captures.js';
-import { collectMediaOnPage, collectSelectedLinks } from './lib/page-scan.js';
+import { collectMediaOnPage, collectSelectedLinks, collectDownloadLinksOnPage } from './lib/page-scan.js';
 import { YOUTUBE_FORMATS, YOUTUBE_URL_PATTERNS, canonicalYouTubeUrl, isYouTubeVideoUrl, normalizeYouTubeFormat } from './lib/youtube.js';
 
 const MENU = Object.freeze({
@@ -13,6 +13,7 @@ const MENU = Object.freeze({
   media: 'fetchly-media',
   selection: 'fetchly-selection',
   page: 'fetchly-page',
+  pageLinks: 'fetchly-page-links',
   ytPage: 'fetchly-yt-page',
   ytLink: 'fetchly-yt-link',
 });
@@ -27,6 +28,7 @@ function createMenus() {
     chrome.contextMenus.create({ id: MENU.media, title: 'Download media with Fetchly', contexts: ['video', 'audio'] });
     chrome.contextMenus.create({ id: MENU.selection, title: 'Download links in selection with Fetchly', contexts: ['selection'] });
     chrome.contextMenus.create({ id: MENU.page, title: 'Find downloadable media on this page', contexts: ['page'] });
+    chrome.contextMenus.create({ id: MENU.pageLinks, title: 'Find downloadable links on this page', contexts: ['page'] });
 
     chrome.contextMenus.create({
       id: MENU.ytPage, title: 'Download this YouTube video with Fetchly', contexts: ['page'],
@@ -362,6 +364,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       const scan = tab?.id != null ? await runScan(tab.id, collectMediaOnPage) : undefined;
       if (scan?.urls?.length) await sendUrls(scan.urls, 'page-scan');
       else notify('No downloadable media', explainNoMedia(scan));
+      break;
+    }
+
+    case MENU.pageLinks: {
+      const links = tab?.id != null ? await runScan(tab.id, collectDownloadLinksOnPage) : undefined;
+      if (links?.length) await sendUrls(links, 'page-links', tab?.url);
+      else notify('No likely downloads found', 'Fetchly did not find links that look like files or download endpoints.');
       break;
     }
   }
