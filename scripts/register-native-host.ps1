@@ -12,7 +12,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$hostName = 'com.vexrin.nativehost'
+$hostName = 'com.fetchly.nativehost'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $HostPath) {
     $HostPath = Join-Path $root 'artifacts\Vexrin.NativeHost.exe'
