@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9 — Release packaging version alignment
+- Align the application and Edge extension package versions with the 0.9 release.
+- Ensure generated installer, portable and Edge extension artifacts use the release version.
+
 ## 0.8 — Browser-session download reliability
 - Preserve the browser's final download URL, referrer, MIME and transient session cookies when handing downloads to Fetchly.
 - Do not cancel the browser's original download until the native host has accepted the Fetchly request.
